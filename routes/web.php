@@ -139,6 +139,7 @@ Auth::routes();
 Route::group(['middleware' => ['auth:web', 'admin', 'submit.once'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
     Route::get ('/dashboard',  [AdminController::class, 'dashboard'])->name('dashboard');
     Route::resource('category', CategoryController::class);
+    Route::put('package/{package}/toggle', [PackageController::class, 'toggle'])->name('package.toggle');
     Route::resource('package', PackageController::class);
     Route::resource('carmake', CarmakeController::class);
     Route::resource('carmodel', CarmodelController::class);

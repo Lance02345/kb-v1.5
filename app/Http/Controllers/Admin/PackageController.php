@@ -99,11 +99,23 @@ class PackageController extends Controller
      * @param  \App\Models\Package  $package
      * @return \Illuminate\Http\Response
      */
-    public function destroy($id)
+    public function destroy(Package $package)
     {
-      
-            Package::destroy($id);
-            return redirect() -> route('admin.package.index');
-   
+        if (!$package->delete()) {
+            return redirect()->route('admin.package.index')
+                ->with('error', "{$package->package_name} was not deleted, because listings or invoices use it. Turn it off instead.");
+        }
+
+        return redirect()->route('admin.package.index')->with('success', "{$package->package_name} deleted.");
+    }
+
+    /** A package that is off cannot be bought. Promotions and invoices that already exist carry on. */
+    public function toggle(Package $package)
+    {
+        $package->is_active = !$package->is_active;
+        $package->save();
+
+        return redirect()->route('admin.package.index')
+            ->with('success', $package->package_name . ($package->is_active ? ' is on. Sellers can buy it.' : ' is off. Sellers can no longer buy it.'));
     }
 }

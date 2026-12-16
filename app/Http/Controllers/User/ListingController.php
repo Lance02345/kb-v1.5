@@ -869,7 +869,7 @@ class ListingController extends Controller
         $part = SparePart::where('listing_id', $listing->id)->first();
 
         // Every listing already has the free plan, so only the paid ones promote it.
-        $arr['packages'] = Package::where('package_amount', '>', 0)->orderBy('package_amount')->get();
+        $arr['packages'] = Package::forSale()->get();
         $arr['listing'] = $listing;
         $arr['itemName'] = $part ? "{$part->make} - {$part->item_name}" : $listing->vehicles()->first()?->label();
         $arr['section'] = $part ? 'Vehicle Parts' : 'the Marketplace';
@@ -917,6 +917,10 @@ class ListingController extends Controller
 
         // Never trust a price or owner sent by the browser.
         $package = Package::findOrFail($validated['package_id']);
+        if (!$package->is_active) {
+            return redirect()->route('user.packages', $listing->id)->with('error', 'That package is no longer available. Please choose another one.');
+        }
+
         abort_if($package->package_amount === null, 422, 'This package has no price set.');
 
         $isFree = (int) $package->package_amount === 0;

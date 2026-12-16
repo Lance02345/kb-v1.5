@@ -497,7 +497,7 @@ Public function terms_condition(){
 
 
 public function package (){
-    $packages = Package::where('package_amount', '>', 0)->orderBy('package_amount')->get();
+    $packages = Package::forSale()->get();
 
     return view('pages.package', compact('packages'));
     
