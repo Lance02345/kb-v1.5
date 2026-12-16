@@ -9,6 +9,7 @@ use App\Services\Tuma\TumaClient;
 use App\Services\Tuma\TumaPaymentSync;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -23,71 +24,86 @@ class TumaPaymentController extends Controller
 
     public function store(Request $request, Invoice $invoice)
     {
+        abort_if((int) $invoice->user_id !== (int) auth()->id(), 403);
+
+        if (strtoupper((string) $invoice->status) === 'PAID') {
+            return response()->json(['message' => 'Invoice is already paid.'], 409);
+        }
+
+        if (strtoupper((string) $invoice->status) === 'CANCELLED') {
+            return response()->json(['message' => 'This invoice was cancelled. Choose the package again to get a new one.'], 409);
+        }
+
+        $request->validate(['phone' => ['required', 'string', 'max:30']]);
+        $phone = $this->tuma->normalizePhone($request->input('phone'));
+
+        if ($phone === null) {
+            return response()->json(['message' => 'Enter a Safaricom number such as 0712345678.'], 422);
+        }
+
+        // One prompt at a time per invoice, so a double click cannot charge twice.
+        $lock = "stk-prompt:{$invoice->id}";
+        if (!Cache::add($lock, true, 20)) {
+            return response()->json(['message' => 'A prompt was just sent. Check your phone, or wait a moment and try again.'], 409);
+        }
+
         try {
-            abort_if((int) $invoice->user_id !== (int) auth()->id(), 403);
-
-            if (strtoupper((string) $invoice->status) === 'PAID') {
-                return response()->json(['message' => 'Invoice is already paid.'], 409);
-            }
-
-            if (strtoupper((string) $invoice->status) === 'CANCELLED') {
-                return response()->json(['message' => 'This invoice was cancelled. Choose the package again to get a new one.'], 409);
-            }
-
-            $data = $request->validate([
-                'phone' => ['required', 'string'],
+            // Saved before sending, so the result always has a payment to land on.
+            $payment = MpesaSTK::create([
+                'invoice_id' => $invoice->id,
+                'amount' => $invoice->total,
+                'phonenumber' => $phone,
+                'status' => 'pending',
+                'customer_name' => $invoice->user?->name,
             ]);
 
-            try {
-                $result = $this->tuma->initiateSale($invoice, $data['phone']);
-            } catch (TumaPaymentException $exception) {
-                return response()->json(['message' => $exception->getMessage()], 422);
-            }
+            $result = $this->tuma->sendPrompt($invoice, $payment);
 
-            $normalizedPhone = $this->tuma->normalizePhone($data['phone']);
-
-            MpesaSTK::create([
-                'invoice_id' => $invoice->id,
-                'order_id' => data_get($result, 'order_id'),
-                'payment_id' => data_get($result, 'payment_id'),
+            // Only the IDs: a very fast webhook may already have saved the result on this row.
+            $payment->update(array_filter([
                 'merchant_request_id' => data_get($result, 'merchant_request_id'),
                 'checkout_request_id' => data_get($result, 'checkout_request_id'),
-                'amount' => $invoice->total,
-                'phonenumber' => $normalizedPhone,
-                'status' => 'pending',
-                'customer_name' => data_get($result, 'customer_name', $invoice->user?->name),
-                'payload' => $result,
+                'order_id' => data_get($result, 'order_id'),
+            ]));
+
+            if (empty($payment->merchant_request_id)) {
+                Log::warning('STK reply had no merchant_request_id.', ['mpesa_stk_id' => $payment->id, 'keys' => array_keys($result)]);
+            }
+
+            return response()->json(['message' => 'STK prompt sent. Complete the payment on your phone.']);
+        } catch (TumaPaymentException $exception) {
+            Log::error('STK prompt failed.', [
+                'invoice_id' => $invoice->id,
+                'mpesa_stk_id' => $payment->id,
+                'error' => $exception->getMessage(),
             ]);
 
-            return response()->json([
-                'message' => 'STK prompt sent. Complete the payment on your phone.',
-                'order_id' => data_get($result, 'order_id'),
-            ]);
-        } catch (ModelNotFoundException $exception) {
-            Log::error('Invoice or related model not found during STK initiation.', [
-                'exception' => $exception->getMessage(),
-                'user_id' => auth()->id(),
-                'ip' => $request->ip(),
-            ]);
-            return response()->json(['message' => 'Unable to process payment request. Please refresh and try again.'], 422);
+            if ($exception->promptMayHaveBeenSent) {
+                Cache::put($lock, true, 120);
+            } else {
+                $payment->update(['status' => 'failed']);
+                Cache::forget($lock);
+            }
+
+            return response()->json(['message' => $exception->customerMessage], $exception->httpStatus);
         } catch (Throwable $exception) {
             Log::error('Unexpected error during STK initiation.', [
                 'exception' => $exception->getMessage(),
                 'file' => $exception->getFile(),
                 'line' => $exception->getLine(),
-                'user_id' => auth()->id(),
-                'ip' => $request->ip(),
+                'invoice_id' => $invoice->id,
             ]);
-            return response()->json(['message' => 'An unexpected error occurred. Please try again.'], 500);
+
+            return response()->json(['message' => 'An unexpected error occurred. If a prompt appears on your phone, you can complete it. Otherwise try again in a minute.'], 500);
         }
     }
 
     public function status(Invoice $invoice)
     {
-        try {
-            abort_if((int) $invoice->user_id !== (int) auth()->id(), 403);
+        abort_if((int) $invoice->user_id !== (int) auth()->id(), 403);
 
-            $payment = MpesaSTK::where('invoice_id', $invoice->id)->latest()->first();
+        try {
+            $payment = MpesaSTK::where('invoice_id', $invoice->id)->latest('id')->first();
 
             if (!$payment) {
                 return response()->json([
@@ -134,7 +150,11 @@ class TumaPaymentController extends Controller
                 }
             }
 
+            $paid = strtoupper((string) $invoice->status) === 'PAID';
+            $failed = !$paid && strtolower((string) $payment->status) === 'failed';
+
             return response()->json([
+                'failed' => $failed,
                 'status' => strtolower((string) ($payment->status ?? $invoice->status)),
                 'invoice_status' => strtoupper((string) $invoice->status),
                 'paid' => strtoupper((string) $invoice->status) === 'PAID',
@@ -142,9 +162,11 @@ class TumaPaymentController extends Controller
                 'payment_id' => $payment->payment_id,
                 'checkout_request_id' => $payment->checkout_request_id,
                 'mpesa_receipt_number' => $payment->mpesa_receipt_number,
-                'message' => strtoupper((string) $invoice->status) === 'PAID'
-                    ? 'Payment confirmed.'
-                    : ($syncError ?: 'Waiting for payment confirmation.'),
+                'message' => match (true) {
+                    $paid => 'Payment confirmed.',
+                    $failed => $this->failureMessage($payment->result_code),
+                    default => $syncError ?: 'Waiting for payment confirmation.',
+                },
             ]);
         } catch (ModelNotFoundException $exception) {
             Log::error('Invoice or related model not found during status check.', [
@@ -171,5 +193,17 @@ class TumaPaymentController extends Controller
                 'message' => 'Payment request sent. Waiting for confirmation from M-Pesa.',
             ], 200);
         }
+    }
+
+    /** Standard M-Pesa result codes. */
+    private function failureMessage(?string $code): string
+    {
+        return match ($code) {
+            '1' => 'The M-Pesa balance was not enough. You were not charged.',
+            '1032' => 'The payment was cancelled on the phone. You were not charged.',
+            '1037' => 'The phone did not respond in time. Check it is on and try again.',
+            '2001' => 'The M-Pesa PIN was wrong. Please try again.',
+            default => 'The payment did not go through. Please try again.',
+        };
     }
 }

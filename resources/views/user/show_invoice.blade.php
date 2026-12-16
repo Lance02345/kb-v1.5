@@ -151,6 +151,11 @@
                             return;
                         }
 
+                        if (response.ok && payload.failed) {
+                            setMessage(payload.message, 'text-rose-200');
+                            return;
+                        }
+
                         if (response.status === 404) {
                             setMessage(payload.message || 'No payment request found yet.', 'text-rose-200');
                             return;

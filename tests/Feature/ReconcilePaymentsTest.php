@@ -23,7 +23,7 @@ class ReconcilePaymentsTest extends TestCase
         parent::setUp();
         Mail::fake();
         $this->travelTo(now()->startOfHour()->addMinutes(2));
-        config(['tuma.api_key' => 'k', 'tuma.bearer_token' => 't', 'tuma.base_url' => 'https://tuma.test']);
+        config(['tuma.api_key' => 'k', 'tuma.base_url' => 'https://tuma.test']);
     }
 
     private function payment(int $minutesAgo = 10, array $attributes = []): MpesaSTK

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Invoice;
 use App\Models\Listing;
+use App\Models\MpesaSTK;
 use App\Models\User;
 use App\Support\JourneyMailer;
 use Illuminate\Console\Command;
@@ -28,6 +29,11 @@ class SendAdminSummary extends Command
             'Live cars' => (string) $cars()->whereIn('ads_status', Listing::LIVE_STATUSES)->count(),
             'Invoices paid' => $paid->count() . ' (Ksh ' . number_format((float) $paid->sum('total')) . ')',
             'Invoices unpaid' => (string) Invoice::where('status', 'UNPAID')->where('total', '>', 0)->count(),
+            // No result after 30 minutes, or money received but the invoice is still unpaid.
+            'M-Pesa payments to check in Nexura' => (string) MpesaSTK::whereBetween('created_at', [$since, now()->subMinutes(30)])
+                ->whereIn('status', ['pending', 'completed'])
+                ->whereHas('invoice', fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'PAID'))
+                ->count(),
             'Emails that failed' => (string) ((int) Cache::get(JourneyMailer::failureKey(now())) + (int) Cache::get(JourneyMailer::failureKey($since))),
         ];
 

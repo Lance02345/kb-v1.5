@@ -5,136 +5,101 @@ namespace App\Http\Controllers;
 use App\Models\MpesaSTK;
 use App\Services\Tuma\TumaPaymentSync;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Receives payment results from Nexura. Format: https://icrow.nexuracares.xyz/docs/webhooks
+ */
 class TumaWebhookController extends Controller
 {
-    public function __construct(protected TumaPaymentSync $sync)
+    private const MAX_AGE_SECONDS = 300;
+
+    public function __invoke(Request $request, TumaPaymentSync $sync)
     {
-    }
+        if ($problem = $this->signatureProblem($request)) {
+            Log::warning('Payment webhook rejected.', ['reason' => $problem, 'ip' => $request->ip()]);
 
-    public function __invoke(Request $request)
-    {
-        if (!$this->isAuthorized($request)) {
-            Log::warning('Tuma webhook unauthorized request.', [
-                'ip' => $request->ip(),
-                'has_api_key' => !empty($request->header('X-API-Key') ?? $request->query('api_key')),
-            ]);
-            return response()->json(['message' => 'Unauthorized'], 403);
+            return response()->json(['message' => 'Unauthorized'], 401);
         }
 
-        $payload = $request->json()->all();
+        $payload = json_decode($request->getContent(), true);
+        $event = is_array($payload) ? ($payload['event'] ?? null) : null;
 
-        if (empty($payload)) {
-            Log::warning('Tuma webhook payload missing.', [
-                'ip' => $request->ip(),
-                'content_type' => $request->header('Content-Type'),
-            ]);
-            return response()->json(['message' => 'Payload missing'], 400);
+        if (!is_array($event)) {
+            Log::warning('Payment webhook had no event.');
+
+            return response()->json(['message' => 'Event missing'], 400);
         }
 
-        $checkoutRequestId = $this->extract($payload, [
-            'checkout_request_id',
-            'data.checkout_request_id',
-            'response.data.checkout_request_id',
-            'CheckoutRequestID',
-            'Body.stkCallback.CheckoutRequestID',
-        ]);
+        $context = [
+            'delivery' => $request->header('X-Nexura-Delivery'),
+            'status' => $event['status'] ?? null,
+            'merchant_request_id' => $event['merchant_request_id'] ?? null,
+            'result_code' => $event['result_code'] ?? null,
+            'receipt' => $event['mpesa_receipt_number'] ?? null,
+            'ref' => $request->query('ref'),
+        ];
 
-        $merchantRequestId = $this->extract($payload, [
-            'merchant_request_id',
-            'data.merchant_request_id',
-            'response.data.merchant_request_id',
-            'MerchantRequestID',
-            'Body.stkCallback.MerchantRequestID',
-        ]);
+        // "Send test event" in Developer Studio. Never money.
+        if (($payload['source'] ?? null) !== 'nexura.tuma.webhook' || str_starts_with((string) ($event['payment_id'] ?? ''), 'TEST-')) {
+            Log::info('Payment webhook test event received.', $context);
 
-        $orderId = $this->extract($payload, [
-            'order_id',
-            'data.order_id',
-            'response.data.order_id',
-            'reference',
-        ]);
-
-        if (empty($orderId)) {
-            $orderId = $this->callbackMetadataValue($payload, ['AccountReference', 'BillRefNumber']);
+            return response()->json(['success' => true, 'test' => true]);
         }
 
-        Log::info('Tuma webhook callback received.', [
-            'checkout_request_id' => $checkoutRequestId,
-            'merchant_request_id' => $merchantRequestId,
-            'order_id' => $orderId,
-            'status' => $this->extract($payload, ['status', 'data.status', 'response.data.status', 'Body.stkCallback.ResultDesc']),
-            'result_code' => $this->extract($payload, ['result_code', 'data.result_code', 'response.data.result_code', 'Body.stkCallback.ResultCode']),
-            'payload' => $payload,
-        ]);
+        $deliveryKey = 'nexura-delivery:' . sha1((string) $context['delivery']);
+        if ($context['delivery'] && Cache::has($deliveryKey)) {
+            return response()->json(['success' => true, 'duplicate' => true]);
+        }
 
-        $mpesa = MpesaSTK::query()
-            ->when(!empty($checkoutRequestId), function ($query) use ($checkoutRequestId) {
-                $query->where('checkout_request_id', $checkoutRequestId);
-            })
-            ->when(!empty($merchantRequestId), function ($query) use ($merchantRequestId) {
-                $query->orWhere('merchant_request_id', $merchantRequestId);
-            })
-            ->when(!empty($orderId), function ($query) use ($orderId) {
-                $query->orWhere('order_id', $orderId);
-            })
-            ->latest()
-            ->first();
+        $payment = $this->findPayment($event, $request->query('ref'));
 
-        if ($mpesa) {
-            $this->sync->sync($mpesa, $payload);
-            Log::info('Tuma webhook payment synchronized.', [
-                'mpesa_stk_id' => $mpesa->id,
-                'invoice_id' => $mpesa->invoice_id,
-            ]);
+        if ($payment) {
+            $sync->sync($payment, $payload, true);
+            Log::info('Payment webhook applied.', $context + ['mpesa_stk_id' => $payment->id, 'invoice_id' => $payment->invoice_id]);
         } else {
-            Log::warning('Tuma webhook could not match payment record.', [
-                'checkout_request_id' => $checkoutRequestId,
-                'merchant_request_id' => $merchantRequestId,
-                'order_id' => $orderId,
-            ]);
+            Log::error('Payment webhook matches no payment on this site. Check it in Nexura.', $context);
+        }
+
+        // Only remembered once handled, so a crash above is retried by Nexura.
+        if ($context['delivery']) {
+            Cache::put($deliveryKey, true, now()->addDay());
         }
 
         return response()->json(['success' => true]);
     }
 
-    protected function extract(array $payload, array $keys): mixed
+    private function signatureProblem(Request $request): ?string
     {
-        foreach ($keys as $key) {
-            $value = data_get($payload, $key);
-            if ($value !== null && $value !== '') {
-                return $value;
+        $key = (string) config('tuma.api_key');
+        $timestamp = (string) $request->header('X-Nexura-Timestamp');
+        $signature = (string) $request->header('X-Nexura-Signature-V2');
+
+        return match (true) {
+            $key === '' => 'TUMA_API_KEY is not set',
+            $signature === '' => 'no signature',
+            !ctype_digit($timestamp) || abs(now()->timestamp - (int) $timestamp) > self::MAX_AGE_SECONDS => 'old or missing timestamp',
+            !hash_equals(hash_hmac('sha256', $timestamp . '.' . $request->getContent(), $key), $signature) => 'wrong signature',
+            default => null,
+        };
+    }
+
+    private function findPayment(array $event, mixed $ref): ?MpesaSTK
+    {
+        foreach (['merchant_request_id', 'checkout_request_id'] as $column) {
+            $id = $event[$column] ?? null;
+            if (is_scalar($id) && (string) $id !== '' && $payment = MpesaSTK::where($column, (string) $id)->latest('id')->first()) {
+                return $payment;
             }
         }
 
-        return null;
-    }
-
-    protected function callbackMetadataValue(array $payload, array $names): mixed
-    {
-        $items = data_get($payload, 'Body.stkCallback.CallbackMetadata.Item', []);
-
-        if (!is_array($items)) {
-            return null;
-        }
-
-        foreach ($items as $item) {
-            $name = (string) data_get($item, 'Name');
-            if (in_array($name, $names, true)) {
-                $value = data_get($item, 'Value');
-                if ($value !== null && $value !== '') {
-                    return $value;
-                }
-            }
+        // The reply to the prompt was lost, so no Nexura ID was saved. The ref is not covered by
+        // the signature, so it may only fill that gap, never redirect a known payment.
+        if (is_string($ref) && ctype_digit($ref)) {
+            return MpesaSTK::whereKey($ref)->whereNull('merchant_request_id')->whereNull('checkout_request_id')->first();
         }
 
         return null;
-    }
-
-    protected function isAuthorized(Request $request): bool
-    {
-        $apiKey = $request->header('X-API-Key') ?? $request->query('api_key');
-        return !empty($apiKey) && $apiKey === config('tuma.api_key');
     }
 }
