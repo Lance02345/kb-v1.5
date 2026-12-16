@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use App\Models\Concerns\ProtectedWhenInUse;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Package extends Model
 {
-    use HasFactory;
+    use HasFactory, ProtectedWhenInUse;
     protected $fillable = [
     'package_name',
      'package_amount', 
@@ -19,12 +20,6 @@ class Package extends Model
 
     protected $casts = ['is_active' => 'boolean'];
     protected $attributes = ['is_active' => true];
-
-    protected static function booted(): void
-    {
-        // The database deletes every listing and invoice of a deleted package, so never allow it.
-        static::deleting(fn (Package $package) => $package->isInUse() ? false : null);
-    }
 
     public function isInUse(): bool
     {

@@ -35,7 +35,7 @@
                                     <td class="text-nowrap">
                                         <div class="d-inline-flex align-items-center" style="gap: 10px;">
                                             <a href="{{ route('admin.carmake.edit',$carmake->id)}}" title="Edit Car Make"><i class="fa fa-pencil color-muted"></i></a>
-                                            <a href="javascript:void(0)" onclick="$(this).parent().find('form').submit()" class="btn btn-link p-0" title="Delete Car Make"><i class="fa fa-close color-danger"></i></a>
+                                            <a href="javascript:void(0)" onclick="$(this).closest('td').find('form').submit()" class="btn btn-link p-0" title="Delete Car Make"><i class="fa fa-close color-danger"></i></a>
                                         </div>
                                         <form action="{{ route('admin.carmake.destroy',$carmake->id)}}" method="post" onsubmit="return confirm('Are you sure you want to delete this car make?');">
                                             @method('DELETE')

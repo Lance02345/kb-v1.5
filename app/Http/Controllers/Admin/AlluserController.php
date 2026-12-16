@@ -120,7 +120,15 @@ class AlluserController extends Controller
      */
     public function destroy($id)
     {
-        User::destroy($id);
-        return redirect() -> route('admin.user.index');
+        abort_if(Gate::denies('user-access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        $user = User::findOrFail($id);
+        $problem = match (true) {
+            $user->is(auth()->user()) => 'You cannot delete your own account.',
+            $user->is_superadmin && !auth()->user()->is_superadmin => 'Only a superadmin can delete a superadmin.',
+            !$user->delete() => "{$user->name} was not deleted, because they have listings or invoices.",
+            default => null,
+        };
+
+        return redirect()->route('admin.user.index')->with($problem ? 'error' : 'success', $problem ?? "{$user->name} deleted.");
     }
 }

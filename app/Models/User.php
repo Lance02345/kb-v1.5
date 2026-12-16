@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\ProtectedWhenInUse;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -11,7 +12,17 @@ use Illuminate\Support\Facades\Hash;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, ProtectedWhenInUse;
+
+    public function isInUse(): bool
+    {
+        return Listing::where('user_id', $this->id)->exists()
+            || Invoice::where('user_id', $this->id)->exists()
+            || SparePart::where('user_id', $this->id)->exists()
+            || Garage::where('user_id', $this->id)->exists()
+            || Carevent::where('user_id', $this->id)->exists();
+    }
+
 
     /**
      * The attributes that are mass assignable.

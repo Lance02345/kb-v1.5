@@ -93,7 +93,12 @@ class CarmakeController extends Controller
      */
     public function destroy($id)
     {
-        Carmake::destroy($id);
-        return redirect() -> route('admin.carmake.index')->with('success','Car make deleted successfully');
+        $item = Carmake::findOrFail($id);
+
+        if (!$item->delete()) {
+            return redirect()->route('admin.carmake.index')->with('error', "{$item->make} was not deleted, because cars use it.");
+        }
+
+        return redirect()->route('admin.carmake.index')->with('success', "{$item->make} deleted.");
     }
 }

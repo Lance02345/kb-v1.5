@@ -6,11 +6,6 @@
  <span> {{ session('success') }} </span>
 </div>
 @endif
-@if(session('error'))
-<div class="mt-3 alert alert-danger">
- <span> {{ session('error') }} </span>
-</div>
-@endif
 <div class="container-fluid">
         <div class="d-flex flex-wrap align-items-center justify-content-between mb-3" style="gap: 12px;">
             <div>

@@ -96,7 +96,12 @@ class CountyController extends Controller
      */
     public function destroy($id)
     {
-        County::destroy($id);
-        return redirect() -> route('admin.county.index');
+        $item = County::findOrFail($id);
+
+        if (!$item->delete()) {
+            return redirect()->route('admin.county.index')->with('error', "{$item->county} was not deleted, because listings in its cities use it.");
+        }
+
+        return redirect()->route('admin.county.index')->with('success', "{$item->county} deleted.");
     }
 }

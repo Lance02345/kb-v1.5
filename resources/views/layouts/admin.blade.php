@@ -123,6 +123,9 @@
         </header>
 
         <main class="kb2-content content-body">
+            @if(session('error'))
+                <div class="mt-3 alert alert-danger">{{ session('error') }}</div>
+            @endif
             @yield('content')
         </main>
 

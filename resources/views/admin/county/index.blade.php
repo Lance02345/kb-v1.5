@@ -38,7 +38,7 @@
                                     <td class="text-nowrap">
                                         <div class="d-inline-flex align-items-center" style="gap: 10px;">
                                             <a href="{{ route('admin.county.edit',$county->id)}}" title="Edit County"><i class="fa fa-pencil color-muted"></i></a>
-                                            <a href="javascript:void(0)" onclick="$(this).parent().find('form').submit()" class="btn btn-link p-0" title="Delete County"><i class="fa fa-close color-danger sweet-wrong"></i></a>
+                                            <a href="javascript:void(0)" onclick="$(this).closest('td').find('form').submit()" class="btn btn-link p-0" title="Delete County"><i class="fa fa-close color-danger sweet-wrong"></i></a>
                                         </div>
                                         <form action="{{ route('admin.county.destroy',$county->id)}}" method="post" onsubmit="return confirm('Are you sure want to delete?');">
                                             @method('DELETE')

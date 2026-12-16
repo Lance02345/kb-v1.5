@@ -101,7 +101,12 @@ class CategoryController extends Controller
      */
     public function destroy($id)
     {
-        Category::destroy($id);
-        return redirect() -> route('admin.category.index');
+        $item = Category::findOrFail($id);
+
+        if (!$item->delete()) {
+            return redirect()->route('admin.category.index')->with('error', "{$item->category_name} was not deleted, because listings use it or the site needs it.");
+        }
+
+        return redirect()->route('admin.category.index')->with('success', "{$item->category_name} deleted.");
     }
 }

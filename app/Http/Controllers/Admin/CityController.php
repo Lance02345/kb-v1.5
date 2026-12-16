@@ -97,7 +97,12 @@ class CityController extends Controller
      */
     public function destroy($id)
     {
-        City::destroy($id);
-        return redirect() -> route('admin.city.index');
+        $item = City::findOrFail($id);
+
+        if (!$item->delete()) {
+            return redirect()->route('admin.city.index')->with('error', "{$item->city} was not deleted, because listings use it.");
+        }
+
+        return redirect()->route('admin.city.index')->with('success', "{$item->city} deleted.");
     }
 }

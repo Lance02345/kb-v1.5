@@ -99,7 +99,12 @@ class CarmodelController extends Controller
      */
     public function destroy($id)
     {
-        Carmodel::destroy($id);
-        return redirect() -> route('admin.carmodel.index')->with('success','Car model deleted successfully');
+        $item = Carmodel::findOrFail($id);
+
+        if (!$item->delete()) {
+            return redirect()->route('admin.carmodel.index')->with('error', "{$item->model} was not deleted, because cars use it.");
+        }
+
+        return redirect()->route('admin.carmodel.index')->with('success', "{$item->model} deleted.");
     }
 }

@@ -72,7 +72,7 @@
                                     <td class="text-nowrap">
                                         <div class="d-inline-flex align-items-center" style="gap: 10px;">
                                             <a href="{{ route('admin.user.edit',$user->id)}}" title="Edit User"><i class="fa fa-pencil color-muted"></i></a>
-                                            <a href="javascript:void(0)" onclick="$(this).parent().find('form').submit()" class="btn btn-link p-0" title="Delete User"><i class="fa fa-close color-danger"></i></a>
+                                            <a href="javascript:void(0)" onclick="$(this).closest('td').find('form').submit()" class="btn btn-link p-0" title="Delete User"><i class="fa fa-close color-danger"></i></a>
                                         </div>
                                         <form action="{{ route('admin.user.destroy',$user->id)}}" method="post" onsubmit="return confirm('Are you sure want to delete?');">
                                           @method('DELETE')
