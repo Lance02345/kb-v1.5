@@ -168,7 +168,7 @@
 						<div class="tab-content" id="pills-tabContent">
 							<div class="tab-pane fade show active" id="pills-home" role="tabpanel" aria-labelledby="pills-home-tab">
 								<h3 class="tab-title">Car Description</h3>
-								<p>{!! $vehicle->description !!}</p>
+								<p>{!! \App\Support\HtmlSanitizer::clean($vehicle->description) !!}</p>
 
 							</div>
 							<div class="tab-pane fade" id="pills-profile" role="tabpanel" aria-labelledby="pills-profile-tab">

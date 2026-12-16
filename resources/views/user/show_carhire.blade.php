@@ -52,7 +52,7 @@
                 <p class="rounded-lg border border-slate-800 bg-slate-950/40 p-2">Fuel: <span class="text-white">{{ $vehicle->fuel_type }}</span></p>
             </div>
 
-            <div class="rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-sm text-slate-200">{!! $vehicle->description !!}</div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-sm text-slate-200">{!! \App\Support\HtmlSanitizer::clean($vehicle->description) !!}</div>
         </article>
 
         <aside class="space-y-4">

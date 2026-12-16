@@ -54,6 +54,14 @@ return [
             'days' => 14,
         ],
 
+        // Google sign-in / sign-up steps, kept apart so failures are easy to find.
+        'sso' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/sso.log'),
+            'level' => 'debug',
+            'days' => 30,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

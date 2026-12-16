@@ -40,6 +40,18 @@ class ListingController extends Controller
     {
     }
 
+    private function authorizeListing(Listing $listing): void
+    {
+        abort_unless((int) $listing->user_id === (int) Auth::id(), 403);
+    }
+
+    private function authorizeVehicleListing(Listing $listing, Vehicle $vehicle): void
+    {
+        $this->authorizeListing($listing);
+        // Both ids come from the URL, so make sure they belong together.
+        abort_unless((int) $vehicle->listing_id === (int) $listing->id, 404);
+    }
+
     public function model(Request $request)
     {
         $data = Carmodel::select('model', 'id')
@@ -420,7 +432,7 @@ class ListingController extends Controller
 
             $listing->category_id = $request->category;
             $listing->city_id = $request->city;
-            $listing->user_id = $request->user_id;
+            $listing->user_id = Auth::id();
             $listing->ads_status = 'Pending';
             $listing->save();
 
@@ -488,6 +500,8 @@ class ListingController extends Controller
     
     public function show_vehiclesale(Listing $listing, Vehicle $vehicle)
     {
+        $this->authorizeVehicleListing($listing, $vehicle);
+
         $arr['categories'] = Category::all();
         $arr['cities'] = City::orderBy('city')->get();
         $arr['makes'] = Carmake::orderBy('make')->get();
@@ -500,6 +514,8 @@ class ListingController extends Controller
 
     public function edit_vehiclesale(Listing $listing, Vehicle $vehicle)
     {
+        $this->authorizeVehicleListing($listing, $vehicle);
+
         $selectedMakeId = optional($vehicle->carmodel)->make_id;
 
         $arr['categories'] = Category::all();
@@ -518,6 +534,8 @@ class ListingController extends Controller
     }
     public function update_vehiclesale(Request $request, Listing $listing, Vehicle $vehicle)
     {
+        $this->authorizeVehicleListing($listing, $vehicle);
+
         $this->validate($request, [
             'front_img' => 'nullable|file|max:20480|mimetypes:image/*',
             'back_img' => 'nullable|file|max:20480|mimetypes:image/*',
@@ -658,11 +676,9 @@ class ListingController extends Controller
         return redirect()->route('user.edit_vehiclesale', [$listing->id, $vehicle->id])->with('success', 'Updated');
 
     }
-    public function delete_vehiclesale($listing, $vehicle)
+    public function delete_vehiclesale(Listing $listing, Vehicle $vehicle)
     {
-
-        $vehicle = Vehicle::find($vehicle);
-        $listing = Listing::find($listing);
+        $this->authorizeVehicleListing($listing, $vehicle);
 
         Storage::delete(
             'public/photos/' . $vehicle->front_img,
@@ -755,6 +771,8 @@ class ListingController extends Controller
 
     public function invoice(Listing $listing, Vehicle $vehicle)
     {
+        $this->authorizeVehicleListing($listing, $vehicle);
+
         $arr['categories'] = Category::all();
         $arr['cities'] = City::all();
         $arr['makes'] = Carmake::all();
@@ -766,8 +784,10 @@ class ListingController extends Controller
         return view('user.invoice')->with($arr);
     }
 
-    public function packages(Request $request, listing $listing)
+    public function packages(Request $request, Listing $listing)
     {
+        $this->authorizeListing($listing);
+
         $arr['packages'] = Package::all();
         $arr['listing'] = $listing;
 
@@ -776,70 +796,68 @@ class ListingController extends Controller
 
     }
 
-    public function packageupdate(Request $request, $listing)
+    public function packageupdate(Request $request, Listing $listing)
     {
-        $current = Carbon::now();
-        // add 3 days to the current time
-        $package_id = $request->input('package_id');
-        $package_duration = $current->addDays($request->input('package_duration'))->format('Y-m-d');
+        $this->authorizeListing($listing);
 
-        DB::update('update listings set package_id = ?, ads_duration = ? where id = ?', [$package_id, $package_duration, $listing]);
-        echo "Record updated successfully.
-        ";
-        return redirect()->route('user.checkout', ['listing_id' => $listing, 'package_id' => $package_id]);
+        $validated = $request->validate([
+            'package_id' => ['required', 'integer', 'exists:packages,id'],
+        ]);
+
+        // The package is only applied once its invoice is paid (ListingBilling::activateInvoicePackage).
+        return redirect()->route('user.checkout', [
+            'listing_id' => $listing->id,
+            'package_id' => $validated['package_id'],
+        ]);
     }
 
     public function checkout(Request $request)
     {
-        $listingid = $request->listing_id;
-        $packageid = $request->package_id;
-        $arr['packages'] = Package::all();
-        $arr['listing'] = $listingid;
-        $arr['packageid'] = $packageid;
+        $listing = Listing::findOrFail($request->listing_id);
+        $this->authorizeListing($listing);
 
+        $arr['packages'] = Package::all();
+        $arr['listing'] = $listing->id;
+        $arr['packageid'] = $request->package_id;
 
         return view('user.checkout')->with($arr);
-
     }
 
-    public function post_invoice(Request $request, Invoice $invoice, Listing $listing)
+    public function post_invoice(Request $request)
     {
+        $validated = $request->validate([
+            'listing_id' => ['required', 'integer', 'exists:listings,id'],
+            'package_id' => ['required', 'integer', 'exists:packages,id'],
+        ]);
 
+        $listing = Listing::findOrFail($validated['listing_id']);
+        $this->authorizeListing($listing);
 
-        $current = Carbon::now();
-        // add 3 days to the current time
-        $InvoiceExpires = $current->addDays(3);
+        // Never trust a price or owner sent by the browser.
+        $package = Package::findOrFail($validated['package_id']);
+        abort_if($package->package_amount === null, 422, 'This package has no price set.');
 
-        $invoice->user_id = $request->user_id;
-        $invoice->bill_to = auth::user()->name;
-        $invoice->generate_date = Carbon::now()->format('Y-m-d');
-        $invoice->due_date = $InvoiceExpires;
-        $invoice->package_id = $request->package_id;
-        $invoice->listing_id = $request->listing_id;
-        $invoice->status = 'UNPAID';
-        $invoice->total = $request->total;
+        $isFree = (int) $package->package_amount === 0;
 
+        $invoice = Invoice::create([
+            'user_id' => Auth::id(),
+            'bill_to' => Auth::user()->name,
+            'generate_date' => Carbon::now()->format('Y-m-d'),
+            'due_date' => Carbon::now()->addDays(3)->format('Y-m-d'),
+            'package_id' => $package->id,
+            'listing_id' => $listing->id,
+            'status' => $isFree ? 'PAID' : 'UNPAID',
+            'total' => $package->package_amount,
+        ]);
 
-        $invoice->save();
+        if ($isFree) {
+            ListingBilling::activateInvoicePackage($invoice);
+        }
 
         $invoice->load('user', 'package');
         JourneyMailer::sendInvoiceGenerated($invoice);
 
-
-
         return redirect()->route('user.invoice.show', $invoice->id)->with('success', 'Added');
-
-
-        /*    
-            $invoice->bill_to
-            $invoice->generate_date
-            $invoice->due_date
-            $invoice->subtotal
-            $invoice->tax
-            $invoice->total 
-            $invoice->bill_to
-
-            */
     }
 
 

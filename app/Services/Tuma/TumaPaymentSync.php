@@ -4,6 +4,7 @@ namespace App\Services\Tuma;
 
 use App\Models\MpesaSTK;
 use App\Support\JourneyMailer;
+use App\Support\ListingBilling;
 use Illuminate\Support\Facades\Log;
 
 class TumaPaymentSync
@@ -59,6 +60,7 @@ class TumaPaymentSync
         ]);
 
         if ($previousStatus !== 'PAID') {
+            ListingBilling::activateInvoicePackage($invoice);
             JourneyMailer::sendInvoiceStatusUpdated($invoice, $previousStatus ?: null);
         }
 

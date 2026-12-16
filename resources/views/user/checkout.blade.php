@@ -35,14 +35,11 @@
         <article class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
             <form action="{{ route('user.post_invoice') }}" method="POST" class="space-y-4">
                 @csrf
-                <input type="hidden" name="user_id" value="{{ Auth::user()->id }}">
                 <input type="hidden" name="listing_id" value="{{ $listing }}">
                 <input type="hidden" name="package_id" value="{{ $packageid }}">
 
                 @foreach ($packages as $package)
                     @if ($package->id == $packageid)
-                        <input type="hidden" name="total" value="{{ $package->package_amount }}">
-                        <input type="hidden" name="package_duration" value="{{ $package->package_duration }}">
                         <div class="rounded-lg border border-slate-800 bg-slate-950/40 p-4 text-sm text-slate-300">
                             <div class="flex justify-between"><span>Subtotal</span><span class="text-white">{{ format_currency($package->package_amount) }}</span></div>
                             <div class="mt-2 flex justify-between"><span>VAT</span><span class="text-white">0%</span></div>

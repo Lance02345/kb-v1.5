@@ -2,19 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Carmake;
-use App\Models\Carmodel;
-use App\Models\Category;
-use App\Models\City;
 use App\Models\Invoice;
-use App\Models\Listing;
-use App\Models\Package;
-use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use PDF;
 class InvoiceController extends Controller
 {
+    private function authorizeInvoice(Invoice $invoice): void
+    {
+        abort_unless((int) $invoice->user_id === (int) Auth::id(), 403);
+    }
+
     /**
      * Display a listing of the resource.
      *
@@ -22,8 +20,8 @@ class InvoiceController extends Controller
      */
     public function index()
     {
-        $arr['invoices'] = Invoice::all();
-        $arr['listings'] = Listing::where('user_id', Auth::id());
+        $arr['invoices'] = Invoice::where('user_id', Auth::id())->latest('id')->get();
+
         return view ('user.invoice_list')->with ($arr);
     }
 
@@ -56,13 +54,8 @@ class InvoiceController extends Controller
      */
     public function show(Invoice $invoice)
     {
-        $arr['categories'] = Category::all();
-        $arr['cities'] = City::all();
-        $arr['makes'] = Carmake::all();
-        $arr['models'] = Carmodel::all();
-        $arr['listing'] = Listing::all();
-        $arr['vehicle'] = Vehicle::all();
-        $arr['packages'] = Package::all();
+        $this->authorizeInvoice($invoice);
+
         $arr['invoice'] = $invoice;
 
         return view('user.show_invoice')->with($arr);
@@ -70,32 +63,22 @@ class InvoiceController extends Controller
 
     public function generated_invoice(Invoice $invoice) 
     {
-        $invoiced = Invoice::findorFail($invoice);
-        $data = ['invoice' => $invoiced];
+        $this->authorizeInvoice($invoice);
+
+        $data = ['invoice' => $invoice];
         $pdf = Pdf::loadView('user.invoice_pdf', $data);
         return $pdf->download('invoice.pdf');
     }
     
     public function generatePDF(Invoice $invoice)
     {
-        $arr['categories'] = Category::all();
-        $arr['cities'] = City::all();
-        $arr['makes'] = Carmake::all();
-        $arr['models'] = Carmodel::all();
-        $arr['listing'] = Listing::all();
-        $arr['vehicle'] = Vehicle::all();
-        $arr['packages'] = Package::all();
-        $arr['invoice'] = $invoice;
-  
-        $data = [
-            'title' => 'Welcome to ItSolutionStuff.com',
-            'date' => date('m/d/Y'),
-            'invoice' => $invoice
-        ]; 
-            
+        $this->authorizeInvoice($invoice);
+
+        $data = ['invoice' => $invoice];
+
         $pdf = PDF::loadView('user.invoice_pdf', $data);
      
-        return $pdf->download('itsolutionstuff.pdf');
+        return $pdf->download('invoice-' . $invoice->id . '.pdf');
     }
 
 

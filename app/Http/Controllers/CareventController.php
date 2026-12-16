@@ -54,7 +54,6 @@ class CareventController extends Controller
             'event_time' => 'required',
             'organizer' => 'required',
             'event_duration' => 'required',
-            'user_id' => 'required', 
 
             'event_image' => 'required|file|max:2048|mimetypes:image/*',
         ]);
@@ -73,13 +72,13 @@ class CareventController extends Controller
             $carevent->organizer = $request->organizer;
             $carevent->ticket_price = $request->ticket_price;
             $carevent->event_duration = $request->event_duration;
-            $carevent->user_id = $request->user_id;
+            $carevent->user_id = Auth::id();
         
             if ($eventImageStore) { $carevent->event_image = $eventImageStore; }
 
             $carevent->save();
 
-            $billing = ListingBilling::createFreeForUser((int) $request->user_id, 7);
+            $billing = ListingBilling::createFreeForUser((int) Auth::id(), 7);
             $carevent->listing_id = $billing['listing']->id;
             $carevent->invoice_id = $billing['invoice']->id;
             $carevent->save();
@@ -108,6 +107,7 @@ class CareventController extends Controller
      */
     public function edit_carevent(Carevent $carevent)
     {
+        $this->authorizeCarevent($carevent);
 
         $arr['carevent'] = $carevent;
         return view('user.edit_carevent')->with($arr);
@@ -122,6 +122,8 @@ class CareventController extends Controller
      */
     public function update_carevent(Request $request, Carevent $carevent)
     {
+        $this->authorizeCarevent($carevent);
+
         $this->validate($request, [
             'event_title' => 'required',
             'event_description' => 'required',
@@ -130,7 +132,6 @@ class CareventController extends Controller
             'event_time' => 'required',
             'organizer' => 'required',
             'event_duration' => 'required',
-            'user_id' => 'required', 
             'event_image' => 'nullable|file|max:2048|mimetypes:image/*',
 
         ]);
@@ -148,7 +149,7 @@ class CareventController extends Controller
         $carevent->organizer = $request->organizer;
         $carevent->ticket_price = $request->ticket_price;
         $carevent->event_duration = $request->event_duration;
-        $carevent->user_id = $request->user_id;
+        $carevent->user_id = Auth::id();
     
         if ($eventImageStore) { $carevent->event_image = $eventImageStore; }
 
@@ -164,7 +165,7 @@ class CareventController extends Controller
      */
     public function delete_carevent(Carevent $carevent)
     {
-        $carevent = Carevent::find($carevent);
+        $this->authorizeCarevent($carevent);
 
     Storage::delete(
     'public/photos/'.$carevent->event_image
@@ -173,6 +174,11 @@ class CareventController extends Controller
     $carevent->delete();
     return redirect()->route('user.carevent')->with('success','removed successfully');
 
+    }
+
+    private function authorizeCarevent(Carevent $carevent): void
+    {
+        abort_unless((int) $carevent->user_id === (int) Auth::id(), 403);
     }
 
     private function storeProcessedEventImage($image): string

@@ -54,6 +54,23 @@ class ListingBilling
         ];
     }
 
+    /**
+     * Apply an invoice's package to its listing. Call only when the invoice becomes PAID.
+     */
+    public static function activateInvoicePackage(Invoice $invoice): void
+    {
+        $listing = $invoice->listing;
+        $package = $invoice->package;
+
+        if (!$listing || !$package) {
+            return;
+        }
+
+        $listing->package_id = $package->id;
+        $listing->ads_duration = Carbon::now()->addDays(self::getDurationDays($package))->format('Y-m-d');
+        $listing->save();
+    }
+
     private static function ensureFreePackage(): Package
     {
         return Package::firstOrCreate(

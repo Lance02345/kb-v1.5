@@ -453,38 +453,6 @@ Public function signup(){
     
 }
 
-public function storeuser(Request $request, User $user)
-{
-    $validatedData = $this->validate($request, [
-        'name' => 'required|max:255',
-        'email' => 'required|unique:users|email|max:255',
-        'password' => 'required|between:8,255|confirmed',
-        'password_confirmation' => 'required',
-        'phone_number' => 'required',
-        'identification_number' => '',
-        'kra_pin' => '',  
-        'role' => 'required',
-    ]);
-
-    // Check if the phone number starts with '+254'
-    $phoneNumber = $validatedData['phone_number'];
-    if (!str_starts_with($phoneNumber, '+254')) {
-        // If it doesn't start with '+254', prepend it
-        $phoneNumber = '+254' . $phoneNumber;
-    }
-
-    $validatedData['phone_number'] = $phoneNumber; // Update the phone_number in the validated data
-
-    $user = User::create($validatedData);
-    $user->roles()->sync($request->input('role',[]));
-
-    return redirect()->route('user.my_list')->with('success', 'Successfully Added');
-}
-
-  
-    
-
-
 Public function login(){
 
     return view('auth.login');

@@ -85,7 +85,7 @@
             <section class="space-y-3">
                 <h2 class="font-display text-xl font-semibold text-white">Description</h2>
                 <div class="rounded-lg border border-slate-800 bg-slate-950/40 p-4 text-sm leading-relaxed text-slate-200">
-                    {!! $vehicle->description !!}
+                    {!! \App\Support\HtmlSanitizer::clean($vehicle->description) !!}
                 </div>
             </section>
 

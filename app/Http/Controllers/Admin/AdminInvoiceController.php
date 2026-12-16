@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Support\JourneyMailer;
+use App\Support\ListingBilling;
 use Illuminate\Http\Request;
 
 class AdminInvoiceController extends Controller
@@ -28,6 +29,10 @@ class AdminInvoiceController extends Controller
         $invoice->update();
 
         if (strtoupper((string) $oldStatus) !== strtoupper((string) $invoice->status)) {
+            if (strtoupper((string) $invoice->status) === 'PAID') {
+                ListingBilling::activateInvoicePackage($invoice);
+            }
+
             $invoice->load('user');
             JourneyMailer::sendInvoiceStatusUpdated($invoice, $oldStatus);
         }

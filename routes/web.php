@@ -69,7 +69,6 @@ Route::post('reset-password', [ForgotPasswordController::class, 'submitResetPass
 
 
 
-Route :: post ('storeuser',  [PagesController::class, 'storeuser'])->name('storeuser');
 Route :: get ('user/login',  [PagesController::class, 'login'])->name('user.login');
 Route :: get ('package',  [PagesController::class, 'package'])->name('package');
 Route :: get ('register',  [PagesController::class, 'register'])->name('register');
@@ -251,7 +250,9 @@ Route::group(['middleware' => ['auth:web'], 'prefix' => 'user', 'as' => 'user.']
 
 });
 
-Route::  get('user/export', [ListingController::class, 'export'])->name('export');
-Route::  get('user/exportpackage', [ListingController::class, 'exportpackage'])->name('exportpackage');
+Route::group(['middleware' => ['auth:web', 'admin']], function () {
+    Route::get('user/export', [ListingController::class, 'export'])->name('export');
+    Route::get('user/exportpackage', [ListingController::class, 'exportpackage'])->name('exportpackage');
+});
 
 Route::post('/webhook/tuma', TumaWebhookController::class);
