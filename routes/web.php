@@ -105,11 +105,11 @@ Route :: get ('vehicle/{listing}/{vehicle}',  [PagesController::class, 'vehicle'
 Route :: get ('post_ad_form',  [PagesController::class, 'post_ad_form'])->name('post_ad_form');
 Route :: get ('single_blog',  [PagesController::class, 'single_blog'])->name('single_blog');
 Route :: get ('terms_condition',  [PagesController::class, 'terms_condition'])->name('terms_condition');
-Route::post('/add-to-favorites', [PagesController::class, 'addToFavorites'])->name('addtofavourites');
+Route::post('/add-to-favorites', [PagesController::class, 'addToFavorites'])->middleware('auth:web')->name('addtofavourites');
 Route::post('/location', [PagesController::class, 'updateUserLocation'])->name('location.set');
 Route::get('/search/suggestions', SearchSuggestionController::class)->name('search.suggestions');
 Route::get('/compare', [ComparisonController::class, 'index'])->name('compare.index');
-Route :: get ('favourite_list',  [ListingController::class, 'showFavoriteVehicles'])->name('favourite_list');
+Route :: get ('favourite_list',  [ListingController::class, 'showFavoriteVehicles'])->middleware('auth:web')->name('favourite_list');
 Route::get('/garages', [GarageController::class, 'index'])->name('garages.index');
 Route::get('/garage/{garage}', [GarageController::class, 'show'])->name('garage.show');
 Route::get('/sparepartssearch', [SparePartController::class, 'spare_parts_search'])->name('spare_parts_search');

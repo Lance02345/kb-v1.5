@@ -35,4 +35,17 @@ class FavouritesTest extends TestCase
         $this->post('/user/favorites/remove', ['vehicle_id' => $vehicle->id])->assertSessionHas('success');
         $this->assertSame(0, Favourites::count());
     }
+
+    public function test_guests_are_sent_to_login_then_back_to_favourites(): void
+    {
+        $this->post('/add-to-favorites', ['vehicle_id' => 1])->assertRedirect('/login');
+        $this->assertSame(0, Favourites::count());
+
+        $this->get('/favourite_list')->assertRedirect('/login');
+
+        $user = User::factory()->create();
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/favourite_list');
+        $this->get('/favourite_list')->assertOk();
+    }
 }
