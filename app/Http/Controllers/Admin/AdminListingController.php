@@ -32,6 +32,11 @@ class AdminListingController extends Controller
             
         ]);
         unset($validatedData['status_reason']);
+
+        // The form offers a number of days; the column stores the end date.
+        if (ctype_digit((string) ($validatedData['ads_duration'] ?? ''))) {
+            $validatedData['ads_duration'] = now()->addDays((int) $validatedData['ads_duration'])->format('Y-m-d');
+        }
     
       $listing->update($validatedData);
 

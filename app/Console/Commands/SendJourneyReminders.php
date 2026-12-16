@@ -33,6 +33,7 @@ class SendJourneyReminders extends Command
         $listings = Listing::query()
             ->with('user')
             ->whereIn('ads_status', ['Approved', 'Active'])
+            ->whereHas('vehicles') // only cars expire, see listings:expire
             ->whereDate('ads_duration', $listingExpiryDate)
             ->get();
 

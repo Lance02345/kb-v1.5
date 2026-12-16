@@ -4,10 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class Listing extends Model
 {
     use HasFactory;
+
+    public const LIVE_STATUSES = ['Approved', 'Active'];
+
     protected $fillable = [
         'ads_status', 
         'ads_featured', 
@@ -18,6 +22,24 @@ class Listing extends Model
         'vehicle_id',
         'user_id'
     ];
+
+    public function isExpired(): bool
+    {
+        return strtolower((string) $this->ads_status) === 'expired';
+    }
+
+    /**
+     * ads_duration is a text column holding the end date. Returns null when it isn't a real date
+     * (older admin edits saved a number of days, e.g. "30").
+     */
+    public function endDate(): ?Carbon
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})/', (string) $this->ads_duration, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+
+        return Carbon::create((int) $m[1], (int) $m[2], (int) $m[3])->startOfDay();
+    }
 
     public function category() {
         return $this->belongsTo(Category::class, 'category_id');

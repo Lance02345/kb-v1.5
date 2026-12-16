@@ -319,7 +319,7 @@ Public function vehicles_list(){
         $arr['similarVehicles'] = Vehicle::query()
             ->with(['carmodel.carmake', 'listing.city'])
             ->where('id', '!=', $vehicle->id)
-            ->whereHas('listing', fn ($query) => $query->where('category_id', 2))
+            ->whereHas('listing', fn ($query) => $query->where('category_id', 2)->whereIn('ads_status', Listing::LIVE_STATUSES))
             ->when($makeName, fn ($query) => $query->whereHas('carmodel.carmake', fn ($sub) => $sub->where('make', $makeName)))
             ->when($listingCityId, fn ($query) => $query->whereHas('listing', fn ($sub) => $sub->where('city_id', $listingCityId)))
             ->latest('id')

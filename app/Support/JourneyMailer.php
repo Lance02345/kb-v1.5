@@ -302,6 +302,27 @@ class JourneyMailer
         );
     }
 
+    public static function sendListingExpired(Listing $listing): void
+    {
+        $user = $listing->user;
+        if (!$user) {
+            return;
+        }
+
+        static::sendToUser(
+            $user,
+            'Your listing has expired',
+            'Listing expired',
+            'Your listing reached its end date and is no longer shown to buyers. If the vehicle is still for sale, open Expired Listings and choose Renew 30d to put it back.',
+            'Renew Listing',
+            route('user.expired_list'),
+            [
+                'Listing ID' => (string) $listing->id,
+                'Ended On' => (string) $listing->ads_duration,
+            ]
+        );
+    }
+
     public static function sendProfileUpdated(User $user, array $changes): void
     {
         if (empty($changes)) {

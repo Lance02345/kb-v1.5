@@ -95,7 +95,7 @@
                             <div class="flex flex-wrap items-start justify-between gap-2">
                                 <div>
                                     <h3 class="font-display text-xl font-semibold text-white">{{ $vehicle->carmodel?->carmake?->make }} {{ $vehicle->carmodel?->model }} {{ $vehicle->year_of_build }}</h3>
-                                    <p class="mt-1 text-xs text-slate-400">Listing #{{ $listing->id }} · {{ optional($listing->city)->city ?: 'No city' }} · {{ optional($listing->created_at)->format('d M Y') }}</p>
+                                    <p class="mt-1 text-xs text-slate-400">Listing #{{ $listing->id }} · {{ optional($listing->city)->city ?: 'No city' }} · {{ optional($listing->created_at)->format('d M Y') }}@if($listing->endDate()) · {{ $listing->endDate()->isPast() && !$listing->endDate()->isToday() ? 'Ended' : 'Ends' }} {{ $listing->endDate()->format('d M Y') }}@endif</p>
                                 </div>
                                 <span class="rounded-full border px-3 py-1 text-xs font-semibold {{ $badgeClass }}">{{ $listing->ads_status }}</span>
                             </div>
@@ -133,7 +133,7 @@
                                     </form>
                                 @endif
 
-                                @if(!in_array($status, ['approved', 'active']))
+                                @if(!in_array($status, ['approved', 'active', 'expired']))
                                     <form action="{{ route('user.listing.quick_action', $listing->id) }}" method="post">
                                         @csrf
                                         <input type="hidden" name="action" value="mark_active">

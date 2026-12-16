@@ -35,6 +35,10 @@
         @endauth
     </div>
 
+    @if($listing->isExpired())
+        <div class="rounded-xl border border-amber-300/20 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">This listing has expired and may no longer be available.</div>
+    @endif
+
     <section class="grid gap-6 lg:grid-cols-3">
         <article class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:col-span-2">
                 <div class="flex flex-wrap items-start justify-between gap-3">
@@ -155,7 +159,9 @@
                 @endif
 
                 <div class="mt-4 space-y-2">
-                    @auth
+                    @if($listing->isExpired())
+                        <a href="{{ route('marketplace.index') }}" class="inline-flex w-full justify-center rounded-lg bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-200">Browse Available Vehicles</a>
+                    @elseif(auth()->check())
                         @if($sellerPhone)
                             <a href="tel:{{ $sellerPhone }}" class="inline-flex w-full justify-center rounded-lg bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-200">Call Seller</a>
                         @endif
@@ -167,7 +173,7 @@
                         @endif
                     @else
                         <a href="{{ route('login') }}" class="inline-flex w-full justify-center rounded-lg bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-200">Login to Contact</a>
-                    @endauth
+                    @endif
 
                     @auth
                         <form method="POST" action="{{ route('addtofavourites') }}">

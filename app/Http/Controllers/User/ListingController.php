@@ -150,18 +150,17 @@ class ListingController extends Controller
                 break;
             case 'mark_active':
                 $listing->ads_status = 'Approved';
+                // Without a future end date it would be taken down again on the next run.
+                if ($listing->endDate()?->lt(Carbon::today())) {
+                    $listing->ads_duration = Carbon::now()->addDays(30)->format('Y-m-d');
+                }
                 $message = 'Listing marked as active.';
                 break;
             case 'renew_30d':
-                $baseDate = Carbon::now();
-                if (!empty($listing->ads_duration)) {
-                    try {
-                        $existing = Carbon::parse($listing->ads_duration);
-                        if ($existing->isFuture()) {
-                            $baseDate = $existing;
-                        }
-                    } catch (\Throwable $e) {
-                    }
+                $endDate = $listing->endDate();
+                $baseDate = $endDate?->isFuture() ? $endDate : Carbon::now();
+                if ($listing->isExpired()) {
+                    $listing->ads_status = 'Approved';
                 }
                 $listing->ads_duration = $baseDate->copy()->addDays(30)->format('Y-m-d');
                 $message = 'Listing renewed for 30 days.';

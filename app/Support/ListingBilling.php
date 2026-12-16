@@ -68,6 +68,9 @@ class ListingBilling
 
         $listing->package_id = $package->id;
         $listing->ads_duration = Carbon::now()->addDays(self::getDurationDays($package))->format('Y-m-d');
+        if ($listing->isExpired()) {
+            $listing->ads_status = 'Approved';
+        }
         $listing->save();
     }
 
