@@ -131,3 +131,12 @@ html.light .listing-step-indicator.completed .listing-step-dot { color: var(--gr
 /* Switch button: shows the theme you would change to. */
 .theme-icon-dark, html.light .theme-icon-light { display: none; }
 html.light .theme-icon-dark { display: block; }
+
+/* Home page photo. Only the photo of the current theme is downloaded. */
+.home-photo { background: #0b1020 url("https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1920&h=900&fit=crop") center / cover; }
+.home-photo-shade { background: linear-gradient(to bottom right, rgb(0 0 0 / .45), rgb(11 16 32 / .7), #0b1020); }
+html.light .home-photo { background-color: #f4f6f9; background-position: center 85%; background-image: url("https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=1920&h=900&fit=crop"); }
+html.light .home-photo-shade { background: linear-gradient(to bottom, rgb(244 246 249 / .5), rgb(244 246 249 / .9) 45%, rgb(244 246 249 / .95)); }
+@media (min-width: 1200px) {
+    html.light .home-photo-shade { background: linear-gradient(to right, rgb(244 246 249 / .95), rgb(244 246 249 / .9) 700px, rgb(244 246 249 / 0) 1150px); }
+}

@@ -6,13 +6,10 @@
 @section('content')
 @include('modern._nav')
 
-<section data-keep-dark class="relative h-[420px] overflow-hidden sm:h-[500px]">
-    <img
-        src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1920&h=900&fit=crop"
-        alt="Luxury cars on a city road"
-        class="absolute inset-0 h-full w-full object-cover"
-    >
-    <div class="absolute inset-0 bg-gradient-to-br from-black/45 via-[#0b1020]/70 to-[#0b1020]"></div>
+<section class="relative h-[420px] overflow-hidden sm:h-[500px]">
+    {{-- The photo and its shade change with the theme: see "Home page photo" in theme-light.css. --}}
+    <div class="home-photo absolute inset-0" aria-hidden="true"></div>
+    <div class="home-photo-shade absolute inset-0" aria-hidden="true"></div>
 
     <div class="relative z-10 flex h-full w-full items-end px-4 pb-12 sm:px-6 lg:px-10">
         <div class="max-w-3xl">
