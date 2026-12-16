@@ -36,6 +36,11 @@
         @if((int) auth()->id() === (int) $sparePart->user_id)
             <div class="flex flex-wrap gap-2">
                 <a href="{{ route('user.sparepartsedit', $sparePart->id) }}" class="inline-flex rounded-lg bg-amber-300 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-900 hover:bg-amber-200">Edit Listing</a>
+                @if($sparePart->promotedUntil())
+                    <span class="inline-flex px-3 py-2 text-xs font-semibold text-amber-200">Promoted until {{ $sparePart->promotedUntil()->format('d M Y') }}</span>
+                @elseif($sparePart->listing_id)
+                    <a href="{{ route('user.packages', $sparePart->listing_id) }}" class="inline-flex rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-200 hover:bg-amber-300/20">Promote</a>
+                @endif
                 <form action="{{ route('user.sparepartsdestroy', $sparePart->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this spare part?');">
                     @csrf
                     @method('DELETE')

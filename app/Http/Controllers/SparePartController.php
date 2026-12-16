@@ -188,6 +188,11 @@ class SparePartController extends Controller
             }
         }
 
+        // Nobody should be able to pay to promote a part that is gone.
+        if ($sparePart->listing_id) {
+            Invoice::where('listing_id', $sparePart->listing_id)->where('status', 'UNPAID')->update(['status' => 'CANCELLED']);
+        }
+
         $sparePart->delete();
 
         return redirect()->route('user.myspareparts')->with('success', 'Spare part deleted successfully.');
@@ -197,6 +202,7 @@ class SparePartController extends Controller
     {
         $spareParts = SparePart::query()
             ->with('user')
+            ->promotedFirst()
             ->latest('id')
             ->paginate(12);
 
@@ -237,6 +243,7 @@ class SparePartController extends Controller
                     }
                 });
             })
+            ->promotedFirst()
             ->latest('id')
             ->take(4)
             ->get();
@@ -292,7 +299,7 @@ class SparePartController extends Controller
             $query->where('price', '<=', $request->input('max_price'));
         }
 
-        $spareParts = $query->with('user')->latest('id')->paginate(12)->withQueryString();
+        $spareParts = $query->with('user')->promotedFirst()->latest('id')->paginate(12)->withQueryString();
         $categories = SparePart::CATEGORIES;
         $categoryCounts = SparePart::query()
             ->selectRaw('category, COUNT(*) as total')

@@ -19,10 +19,17 @@
                 </div>
             @endif
 
+            @if(!empty($item['promoted_until']))
+                <p class="text-sm font-semibold text-amber-200">Promoted until {{ $item['promoted_until']->format('d M Y') }}</p>
+            @endif
+
             <div class="flex flex-wrap gap-2">
                 <a href="{{ $item['view'] }}" class="rounded-lg bg-amber-300 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-900 hover:bg-amber-200">View</a>
                 @if($item['edit'])
                     <a href="{{ $item['edit'] }}" class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-200 hover:border-slate-500">Edit</a>
+                @endif
+                @if(!empty($item['promote']) && empty($item['promoted_until']))
+                    <a href="{{ $item['promote'] }}" class="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-200 hover:bg-amber-300/20">Promote</a>
                 @endif
                 @if($item['delete'])
                     <form action="{{ $item['delete'] }}" method="post" onsubmit="return confirm('Are you sure you want to delete this listing?');">

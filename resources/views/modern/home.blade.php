@@ -162,6 +162,9 @@
                             <img src="{{ $sparePart->front_img ? asset('storage/photos/' . $sparePart->front_img) : asset('images/land1.jpg') }}" alt="{{ $sparePart->item_name }}" class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105">
                         </a>
                         <div class="space-y-2 p-4">
+                            @if($sparePart->promotedUntil())
+                                <span class="inline-flex rounded-full bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-900">Promoted</span>
+                            @endif
                             <h3 class="font-display text-lg font-semibold text-white">
                                 <a href="{{ route('sparepart', $sparePart->id) }}" class="hover:text-amber-200">{{ $sparePart->make }} - {{ $sparePart->item_name }}</a>
                             </h3>

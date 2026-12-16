@@ -62,7 +62,7 @@ public function marketplace()
         $arr['makes'] = Carmake::orderBy('make')->get();
         $arr['models'] = Carmodel::orderBy('model')->get();
         $arr['carevents'] = Carevent::query()->with('user')->latest('id')->take(6)->get();
-        $arr['latestSpareParts'] = SparePart::query()->latest('id')->take(6)->get();
+        $arr['latestSpareParts'] = SparePart::query()->promotedFirst()->latest('id')->take(6)->get();
         $arr['latestGarages'] = Garage::query()->with('user')->latest('id')->take(8)->get();
         $arr['nearbyGarages'] = $this->fetchNearbyItems(Garage::class, ['user'], $nearbyHint, $userLocation, 'garage_location');
         $arr['nearbyParts'] = $this->fetchNearbyItems(SparePart::class, ['user'], $nearbyHint, $userLocation, 'location');

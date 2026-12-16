@@ -141,6 +141,9 @@ class ListingController extends Controller
             abort(403);
         }
 
+        // Only cars are sold or renewed here. A part's paid promotion must not be extended for free.
+        abort_unless($listing->vehicles()->exists(), 404);
+
         $validated = $request->validate([
             'action' => ['required', Rule::in(['mark_sold', 'mark_active', 'renew_30d'])],
         ]);
@@ -398,7 +401,7 @@ class ListingController extends Controller
     {
         $items = [];
 
-        foreach (SparePart::whereIn('listing_id', $listingIds)->get() as $part) {
+        foreach (SparePart::with('listing.package')->whereIn('listing_id', $listingIds)->get() as $part) {
             $items[$part->listing_id] = [
                 'type' => 'Spare part',
                 'title' => trim($part->make . ' - ' . $part->item_name, ' -'),
@@ -408,6 +411,8 @@ class ListingController extends Controller
                 'view' => route('sparepart', $part->id),
                 'edit' => route('user.sparepartsedit', $part->id),
                 'delete' => route('user.sparepartsdestroy', $part->id),
+                'promote' => route('user.packages', $part->listing_id),
+                'promoted_until' => $part->promotedUntil(),
             ];
         }
 
@@ -861,9 +866,17 @@ class ListingController extends Controller
     {
         $this->authorizeListing($listing);
 
-        $arr['packages'] = Package::all();
-        $arr['listing'] = $listing;
+        $part = SparePart::where('listing_id', $listing->id)->first();
 
+        if ($part?->promotedUntil()) {
+            return redirect()->route('user.myspareparts')
+                ->with('info', 'This part is already promoted until ' . $part->promotedUntil()->format('d M Y') . '.');
+        }
+
+        // Every part already has the free plan, so only the paid ones promote it.
+        $arr['packages'] = $part ? Package::where('package_amount', '>', 0)->orderBy('package_amount')->get() : Package::all();
+        $arr['listing'] = $listing;
+        $arr['part'] = $part;
 
         return view('user.packages')->with($arr);
 

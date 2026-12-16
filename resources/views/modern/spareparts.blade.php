@@ -66,6 +66,9 @@
                     <a href="{{ route('sparepart', $sparePart->id) }}" class="absolute inset-0 z-10 rounded-2xl" aria-label="Open {{ $sparePart->make }} {{ $sparePart->item_name }} listing"></a>
                     <img src="{{ $sparePart->front_img ? asset('storage/photos/' . $sparePart->front_img) : asset('images/land1.jpg') }}" alt="{{ $sparePart->item_name }}" class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105">
                     <div class="relative z-20 space-y-2 p-4">
+                        @if($sparePart->promotedUntil())
+                            <span class="inline-flex rounded-full bg-amber-300 px-2.5 py-1 text-xs font-bold text-slate-900">Promoted</span>
+                        @endif
                         <h3 class="font-display truncate text-base font-semibold text-white">{{ $sparePart->make }} - {{ $sparePart->item_name }}</h3>
                         @if(!empty($sparePart->category))
                             <p class="text-xs text-amber-200">{{ $sparePart->category }}</p>

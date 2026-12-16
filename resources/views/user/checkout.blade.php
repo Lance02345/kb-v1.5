@@ -18,7 +18,7 @@
                 @if ($package->id == $packageid)
                     <h2 class="font-display text-2xl font-semibold text-white">{{ $package->package_name }}</h2>
                     <p class="mt-2 text-3xl font-bold text-amber-300">{{ format_currency($package->package_amount) }}</p>
-                    <p class="mt-1 text-sm text-slate-300">Featured for {{ $package->package_featured }} days</p>
+                    <p class="mt-1 text-sm text-slate-300">Featured for {{ $package->package_duration }} days</p>
                     <ul class="mt-4 space-y-2 text-sm text-slate-300">
                         <li>Featured ad placement</li>
                         <li>Higher visibility in listings</li>

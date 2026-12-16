@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 class SparePart extends Model
 {
@@ -47,6 +49,36 @@ class SparePart extends Model
             'opt_img2',
             'opt_img3',
         ];
+
+        /** The last day of a paid promotion that is running now, or null. */
+        public function promotedUntil(): ?Carbon
+        {
+            $listing = $this->listing;
+
+            if (!$listing || (int) $listing->package?->package_amount <= 0 || !in_array($listing->ads_status, Listing::LIVE_STATUSES, true)) {
+                return null;
+            }
+
+            $end = $listing->endDate();
+
+            return $end && $end->gte(Carbon::today()) ? $end : null;
+        }
+
+        /** Promoted parts first, dearest package at the top. Must match promotedUntil(). */
+        public function scopePromotedFirst(Builder $query): Builder
+        {
+            return $query->with('listing.package')->orderByDesc(
+                Listing::query()
+                    ->join('packages', 'packages.id', '=', 'listings.package_id')
+                    ->whereColumn('listings.id', 'spare_parts.listing_id')
+                    ->where('packages.package_amount', '>', 0)
+                    ->whereIn('listings.ads_status', Listing::LIVE_STATUSES)
+                    ->where('listings.ads_duration', 'like', '____-__-__%')
+                    ->where('listings.ads_duration', '>=', Carbon::today()->format('Y-m-d'))
+                    ->select('packages.package_amount')
+                    ->limit(1)
+            );
+        }
 
         public function user () {
             return $this->belongsTo(User::class, 'user_id');
