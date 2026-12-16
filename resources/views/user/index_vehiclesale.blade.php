@@ -47,7 +47,7 @@
     </section>
 
     <form action="{{ url()->current() }}" method="get" class="grid gap-2 rounded-xl border border-slate-800 bg-slate-900 p-4 md:grid-cols-4">
-        <input type="text" name="q" value="{{ $searchQuery ?? '' }}" placeholder="Search make, model, city, listing #" class="md:col-span-2 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-white focus:border-amber-300 focus:outline-none">
+        <input type="text" name="q" value="{{ $searchQuery ?? '' }}" placeholder="Search name, make, model, location, listing #" class="md:col-span-2 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-white focus:border-amber-300 focus:outline-none">
         <select name="sort" class="rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm text-white focus:border-amber-300 focus:outline-none">
             <option value="newest" {{ ($sortBy ?? 'newest') === 'newest' ? 'selected' : '' }}>Newest</option>
             <option value="oldest" {{ ($sortBy ?? '') === 'oldest' ? 'selected' : '' }}>Oldest</option>
@@ -73,7 +73,10 @@
                 @php
                     $vehicle = $vehicles->firstWhere('listing_id', $listing->id);
                 @endphp
-                @continue(!$vehicle)
+                @if(!$vehicle)
+                    @include('user.partials.listing-item-card', ['item' => $otherItems[$listing->id]])
+                    @continue
+                @endif
 
                 @php
                     $status = strtolower((string) $listing->ads_status);

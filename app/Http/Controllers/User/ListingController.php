@@ -15,6 +15,8 @@ use App\Models\Invoice;
 use App\Models\Listing;
 use App\Models\Package;
 use App\Models\Carevent;
+use App\Models\Garage;
+use App\Models\SparePart;
 use Intervention\Image\Facades\Image;
 use App\Models\Vehicle;
 use App\Models\Vehicle_photo;
@@ -189,6 +191,14 @@ class ListingController extends Controller
             ->whereIn('listing_id', $allListings->pluck('id'))
             ->get();
 
+        $otherItems = $this->nonVehicleItems($allListings->pluck('id')->all());
+
+        // Deleting a part, garage or event leaves its billing record behind. Those are not listings.
+        $vehicleListingIds = $allVehicles->pluck('listing_id')->flip();
+        $allListings = $allListings
+            ->filter(fn ($listing) => $vehicleListingIds->has($listing->id) || isset($otherItems[$listing->id]))
+            ->values();
+
         $listings = $allListings->values();
         if (!empty($statusFilter)) {
             $targetStatus = strtolower($statusFilter);
@@ -200,10 +210,12 @@ class ListingController extends Controller
         $search = trim((string) request('q', ''));
         if ($search !== '') {
             $needle = mb_strtolower($search);
-            $listings = $listings->filter(function ($listing) use ($allVehicles, $needle) {
+            $listings = $listings->filter(function ($listing) use ($allVehicles, $otherItems, $needle) {
                 $vehicle = $allVehicles->firstWhere('listing_id', $listing->id);
                 if (!$vehicle) {
-                    return false;
+                    $item = $otherItems[$listing->id];
+
+                    return mb_stripos("{$item['type']} {$item['title']} {$item['location']} {$listing->id}", $needle) !== false;
                 }
 
                 $haystack = implode(' ', [
@@ -220,11 +232,11 @@ class ListingController extends Controller
         }
 
         $sort = (string) request('sort', 'newest');
-        $listings = $listings->sort(function ($a, $b) use ($sort, $allVehicles) {
+        $listings = $listings->sort(function ($a, $b) use ($sort, $allVehicles, $otherItems) {
             $vehicleA = $allVehicles->firstWhere('listing_id', $a->id);
             $vehicleB = $allVehicles->firstWhere('listing_id', $b->id);
-            $priceA = (float) ($vehicleA->price ?? 0);
-            $priceB = (float) ($vehicleB->price ?? 0);
+            $priceA = (float) ($vehicleA->price ?? $otherItems[$a->id]['price'] ?? 0);
+            $priceB = (float) ($vehicleB->price ?? $otherItems[$b->id]['price'] ?? 0);
             $viewsA = (int) ($vehicleA->views ?? 0);
             $viewsB = (int) ($vehicleB->views ?? 0);
 
@@ -367,6 +379,7 @@ class ListingController extends Controller
         return view('user.index_vehiclesale', [
             'listings' => $listings,
             'vehicles' => $vehicles,
+            'otherItems' => $otherItems,
             'allListings' => $allListings,
             'statusFilter' => $statusFilter,
             'pageTitle' => $pageTitle,
@@ -379,6 +392,54 @@ class ListingController extends Controller
             'sortBy' => $sort,
         ]);
     }
+
+    /** Spare parts, garages and events for the dashboard, keyed by listing ID. */
+    private function nonVehicleItems(array $listingIds): array
+    {
+        $items = [];
+
+        foreach (SparePart::whereIn('listing_id', $listingIds)->get() as $part) {
+            $items[$part->listing_id] = [
+                'type' => 'Spare part',
+                'title' => trim($part->make . ' - ' . $part->item_name, ' -'),
+                'image' => $part->front_img ? 'storage/photos/' . $part->front_img : null,
+                'location' => $part->location,
+                'price' => $part->price,
+                'view' => route('sparepart', $part->id),
+                'edit' => route('user.sparepartsedit', $part->id),
+                'delete' => route('user.sparepartsdestroy', $part->id),
+            ];
+        }
+
+        foreach (Garage::whereIn('listing_id', $listingIds)->get() as $garage) {
+            $items[$garage->listing_id] = [
+                'type' => 'Garage',
+                'title' => $garage->garage_title,
+                'image' => $garage->front_img ? 'storage/' . ltrim($garage->front_img, '/') : null,
+                'location' => $garage->garage_location,
+                'price' => null,
+                'view' => route('garage.show', $garage->id),
+                'edit' => null,
+                'delete' => null,
+            ];
+        }
+
+        foreach (Carevent::whereIn('listing_id', $listingIds)->get() as $event) {
+            $items[$event->listing_id] = [
+                'type' => 'Event',
+                'title' => $event->event_title,
+                'image' => $event->event_image ? 'storage/photos/' . $event->event_image : null,
+                'location' => $event->event_location,
+                'price' => $event->ticket_price,
+                'view' => route('events.show', ['id' => $event->id]),
+                'edit' => route('user.edit_carevent', $event->id),
+                'delete' => route('user.delete_carevent', $event->id),
+            ];
+        }
+
+        return $items;
+    }
+
     public function create_vehiclesale(Request $request)
     {
         $arr['categories'] = Category::all();
