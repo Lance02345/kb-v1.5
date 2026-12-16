@@ -112,6 +112,6 @@ class AdminDeleteProtectionTest extends TestCase
     public function test_deleting_users_needs_the_user_permission(): void
     {
         DB::table('permission_role')->delete();
-        $this->delete(route('admin.user.destroy', $this->user()->id))->assertForbidden();
+        $this->actingAs($this->user(2))->delete(route('admin.user.destroy', $this->user()->id))->assertForbidden();
     }
 }

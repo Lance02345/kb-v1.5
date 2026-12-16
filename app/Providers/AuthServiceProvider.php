@@ -26,6 +26,8 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-   
+        // Superadmins may do everything, so missing permission rows can't lock them out.
+        // Null leaves everyone else to the permissions of their role.
+        Gate::before(fn ($user) => $user->is_superadmin ? true : null);
     }
 }

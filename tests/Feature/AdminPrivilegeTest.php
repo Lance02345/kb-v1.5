@@ -113,6 +113,19 @@ class AdminPrivilegeTest extends TestCase
         $this->assertDatabaseHas('roles', ['title' => 'helper']);
     }
 
+    public function test_superadmin_needs_no_permission_rows(): void
+    {
+        DB::table('permission_role')->delete();
+        DB::table('permissions')->delete();
+
+        $this->actingAs($this->superadmin);
+        foreach (['admin.dashboard', 'admin.user.index', 'admin.user.create'] as $page) {
+            $this->get(route($page))->assertOk();
+        }
+
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertForbidden();
+    }
+
     public function test_saving_users_needs_the_permission(): void
     {
         DB::table('permission_role')->delete();

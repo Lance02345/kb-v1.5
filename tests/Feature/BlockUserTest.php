@@ -249,7 +249,7 @@ class BlockUserTest extends TestCase
     public function test_blocking_needs_the_user_permission(): void
     {
         DB::table('permission_role')->delete();
-        $this->actingAs($this->admin)->put(route('admin.user.block', $this->seller->id), ['blocked' => 1])->assertForbidden();
+        $this->actingAs($this->user(2))->put(route('admin.user.block', $this->seller->id), ['blocked' => 1])->assertForbidden();
         $this->assertFalse($this->seller->refresh()->isBlocked());
     }
 }
