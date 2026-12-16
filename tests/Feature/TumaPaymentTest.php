@@ -101,13 +101,15 @@ class TumaPaymentTest extends TestCase
     public static function refusals(): array
     {
         return [
-            'wrong key' => [401, [], 'not available right now', 503],
-            'access blocked' => [402, [], 'not available right now', 503],
-            'no POS access' => [403, [], 'not available right now', 503],
+            'wrong key' => [401, [], 'not working right now', 503],
+            'access blocked' => [402, [], 'not working right now', 503],
+            'no POS access' => [403, [], 'not working right now', 503],
             'too soon' => [409, ['retry_after_seconds' => 20], 'wait 20 seconds', 409],
             'bad phone' => [422, ['errors' => ['phone' => ['x']]], 'phone number was not accepted', 422],
+            'our M-Pesa setup' => [422, ['message' => 'M-Pesa could not send the prompt: Invalid credentials'], 'You were not charged', 503],
+            'our callback address' => [422, ['errors' => ['callback_url' => ['x']]], 'You were not charged', 503],
             'refused' => [422, [], 'could not send the prompt', 422],
-            'needs verification' => [423, ['error_code' => 'KYC_REQUIRED'], 'not available right now', 503],
+            'needs verification' => [423, ['error_code' => 'KYC_REQUIRED'], 'not working right now', 503],
             'too many' => [429, ['retry_after_seconds' => 60], 'Wait 60 seconds', 429],
             'busy' => [503, ['retry_after_seconds' => 10], 'Wait 10 seconds', 503],
         ];

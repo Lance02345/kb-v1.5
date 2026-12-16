@@ -87,11 +87,13 @@ class TumaClient
         throw match (true) {
             $status === 409 => new TumaPaymentException($log, "A prompt was just sent to this number. Check your phone, or wait {$wait(20)} seconds and try again.", 409),
             $status === 422 && data_get($body, 'errors.phone') !== null => new TumaPaymentException($log, 'That phone number was not accepted. Check it and try again.', 422),
+            // A setup problem on our side, e.g. "Invalid credentials": nothing the customer can fix.
+            $status === 422 && (data_get($body, 'errors') || preg_match('/credential|not (set up|configured)/i', (string) data_get($body, 'message'))) => new TumaPaymentException($log),
             $status === 422 => new TumaPaymentException($log, 'M-Pesa could not send the prompt. Check the phone number and try again, or contact us.', 422),
             $status === 429 => new TumaPaymentException($log, "Too many attempts. Wait {$wait(60)} seconds and try again.", 429),
             $status === 503 => new TumaPaymentException($log, "M-Pesa is busy. Wait {$wait(10)} seconds and try again.", 503),
             $status >= 500, $response->successful() && !is_array($body) => $this->unknownOutcome($log),
-            // 401, 402, 403, 404, 423 and redirects: our account or settings, not the customer.
+            // 401, 402, 403, 404, 423 and redirects: also our account or settings, not the customer.
             default => new TumaPaymentException($log),
         };
     }
