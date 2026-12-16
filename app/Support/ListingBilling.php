@@ -66,12 +66,41 @@ class ListingBilling
             return;
         }
 
-        $listing->package_id = $package->id;
-        $listing->ads_duration = Carbon::now()->addDays(self::getDurationDays($package))->format('Y-m-d');
+        $days = self::getDurationDays($package);
+        $price = (int) $package->package_amount;
+
+        if ($price > 0) {
+            self::promote($listing, $price, $days);
+        }
+
+        if ($price > 0 || !$listing->promotedUntil()) {
+            $listing->package_id = $package->id;
+        }
+
+        // Listed at least as long as promised, and never shorter than before.
+        $listing->ads_duration = collect([$listing->endDate(), $listing->promoted_until, Carbon::today()->addDays($days)])
+            ->filter()
+            ->max()
+            ->format('Y-m-d');
         if ($listing->isExpired()) {
             $listing->ads_status = 'Approved';
         }
         $listing->save();
+    }
+
+    /**
+     * Buying again while promoted never wastes paid days. The higher price sets the rank, and days
+     * bought at a lower price count in proportion: 20 days left at 1,000 are worth 4 days at 5,000.
+     */
+    private static function promote(Listing $listing, int $price, int $days): void
+    {
+        $today = Carbon::today();
+        $daysLeft = $listing->promoted_until?->gt($today) ? (int) $today->diffInDays($listing->promoted_until) : 0;
+        $rank = $daysLeft > 0 ? max($price, (int) $listing->promotion_amount) : $price;
+        $total = $days * $price / $rank + $daysLeft * (int) $listing->promotion_amount / $rank;
+
+        $listing->promotion_amount = $rank;
+        $listing->promoted_until = $today->copy()->addDays((int) ceil(round($total, 6)));
     }
 
     private static function ensureFreePackage(): Package

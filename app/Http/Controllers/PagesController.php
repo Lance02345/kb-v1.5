@@ -75,16 +75,15 @@ public function marketplace()
         ->whereIn('listings.ads_status', ['Approved', 'Active']);
 
     $arr['featuredVehicles'] = (clone $baseVehicleQuery)
-        ->whereHas('listing', function ($query) {
-            $query->where('package_id', 2);
-        })
+        ->where(fn ($query) => $query->where('listings.promoted_until', '>=', now()->format('Y-m-d'))
+            ->orWhereIn('listings.ads_featured', ['1', 'yes', 'Featured']))
+        ->promotedFirst()
         ->latest('id')
         ->take(9)
         ->get();
 
     $arr['latestVehicles'] = (clone $baseVehicleQuery)
-        ->orderByRaw('COALESCE(listings.package_id, 0) DESC')
-        ->orderByRaw("CASE WHEN listings.ads_featured IN ('1','yes','YES') THEN 1 ELSE 0 END DESC")
+        ->promotedFirst()
         ->latest('id')
         ->take(12)
         ->get();
@@ -329,6 +328,7 @@ Public function vehicles_list(){
             ->whereHas('listing', fn ($query) => $query->where('category_id', 2)->whereIn('ads_status', Listing::LIVE_STATUSES))
             ->when($makeName, fn ($query) => $query->whereHas('carmodel.carmake', fn ($sub) => $sub->where('make', $makeName)))
             ->when($listingCityId, fn ($query) => $query->whereHas('listing', fn ($sub) => $sub->where('city_id', $listingCityId)))
+            ->promotedFirst()
             ->latest('id')
             ->take(4)
             ->get();
@@ -497,7 +497,9 @@ Public function terms_condition(){
 
 
 public function package (){
-    return view ('pages.package');
+    $packages = Package::where('package_amount', '>', 0)->orderBy('package_amount')->get();
+
+    return view('pages.package', compact('packages'));
     
 }
 

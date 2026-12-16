@@ -123,10 +123,14 @@
                                 @endif
                             </div>
 
+                            @if($listing->promotedUntil())
+                                <p class="text-sm font-semibold text-amber-200">Promoted until {{ $listing->promotedUntil()->format('d M Y') }}</p>
+                            @endif
+
                             <div class="flex flex-wrap gap-2">
                                 <a href="{{ route('user.show_vehiclesale', [$listing->id, $vehicle->id]) }}" class="rounded-lg bg-amber-300 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-900 hover:bg-amber-200">View</a>
                                 <a href="{{ route('user.edit_vehiclesale', [$listing->id, $vehicle->id]) }}" class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-200 hover:border-slate-500">Edit</a>
-                                <a href="{{ route('user.packages', $listing->id) }}" class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-200 hover:border-slate-500">Boost</a>
+                                <a href="{{ route('user.packages', $listing->id) }}" class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-200 hover:border-slate-500">{{ $listing->promotedUntil() ? 'Extend boost' : 'Boost' }}</a>
 
                                 @if($status !== 'sold')
                                     <form action="{{ route('user.listing.quick_action', $listing->id) }}" method="post">

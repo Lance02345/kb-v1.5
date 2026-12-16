@@ -138,7 +138,7 @@
         @if($vehicles->count())
             <div class="kb-mobile-grid grid gap-4" style="--kb-mobile-columns: {{ $mobileColumns }};">
                 @foreach($vehicles as $vehicle)
-                    @include('livewire.partials.marketplace-card', ['vehicle' => $vehicle, 'badge' => 'Live'])
+                    @include('livewire.partials.marketplace-card', ['vehicle' => $vehicle])
                 @endforeach
             </div>
         @else

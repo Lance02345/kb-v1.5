@@ -28,8 +28,8 @@
                 @if($item['edit'])
                     <a href="{{ $item['edit'] }}" class="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-200 hover:border-slate-500">Edit</a>
                 @endif
-                @if(!empty($item['promote']) && empty($item['promoted_until']))
-                    <a href="{{ $item['promote'] }}" class="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-200 hover:bg-amber-300/20">Promote</a>
+                @if(!empty($item['promote']))
+                    <a href="{{ $item['promote'] }}" class="rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-200 hover:bg-amber-300/20">{{ empty($item['promoted_until']) ? 'Promote' : 'Extend' }}</a>
                 @endif
                 @if($item['delete'])
                     <form action="{{ $item['delete'] }}" method="post" onsubmit="return confirm('Are you sure you want to delete this listing?');">

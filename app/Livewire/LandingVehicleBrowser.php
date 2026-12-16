@@ -123,9 +123,8 @@ class LandingVehicleBrowser extends Component
                         });
                 });
             })
+            ->promotedFirst()
             ->when($preferredCityId, fn ($q) => $q->orderByRaw('CASE WHEN listings.city_id = ? THEN 1 ELSE 0 END DESC', [$preferredCityId]))
-            ->orderByRaw('COALESCE(listings.package_id, 0) DESC')
-            ->orderByRaw("CASE WHEN listings.ads_featured IN ('1','yes','YES') THEN 1 ELSE 0 END DESC")
             ->orderByDesc('vehicles.id')
             ->paginate(9);
 

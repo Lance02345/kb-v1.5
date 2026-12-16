@@ -40,8 +40,7 @@ class SearchSuggestionController extends Controller
                         });
                     });
             })
-            ->orderByRaw('COALESCE(listings.package_id, 0) DESC')
-            ->orderByRaw("CASE WHEN listings.ads_featured IN ('1','yes','YES') THEN 1 ELSE 0 END DESC")
+            ->promotedFirst()
             ->orderByDesc('vehicles.id')
             ->limit(4)
             ->get();

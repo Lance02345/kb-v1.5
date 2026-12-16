@@ -75,8 +75,8 @@ class PromotePartsTest extends TestCase
         foreach (['/spareparts', '/sparepartssearch?make=Toyota', '/'] as $page) {
             $this->get($page)->assertOk()->assertSee('>Promoted<', false)->assertSeeInOrder(['Old pads', 'New bonnet']);
         }
-        $this->get('/user/my_list')->assertSee('Promoted until')->assertDontSee($link . '"', false);
-        $this->get($link)->assertRedirect(route('user.myspareparts'));
+        $this->get('/user/my_list')->assertSee('Promoted until')->assertSee('Extend');
+        $this->get($link)->assertOk()->assertSee('Already promoted until');
     }
 
     public function test_dearer_packages_rank_higher_and_promotion_ends(): void
@@ -111,7 +111,7 @@ class PromotePartsTest extends TestCase
         $this->get("/sparepart/{$part->id}")->assertDontSee(route('user.packages', $part->listing_id));
     }
 
-    public function test_old_number_style_durations_do_not_count_as_promoted(): void
+    public function test_a_paid_package_without_a_running_promotion_does_not_count(): void
     {
         $part = $this->part('Pads');
         $this->part('Newer');

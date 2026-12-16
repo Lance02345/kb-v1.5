@@ -23,6 +23,27 @@ class Listing extends Model
         'user_id'
     ];
 
+    protected $casts = ['promoted_until' => 'date'];
+
+    /** The last day of a paid promotion that is running now, or null. */
+    public function promotedUntil(): ?Carbon
+    {
+        $running = $this->promoted_until?->gte(Carbon::today()) && in_array($this->ads_status, self::LIVE_STATUSES, true);
+
+        return $running ? $this->promoted_until : null;
+    }
+
+    public function isFeatured(): bool
+    {
+        return $this->promotedUntil() !== null || in_array($this->ads_featured, ['1', 'yes', 'Featured'], true);
+    }
+
+    /** Badge for public cards. */
+    public function badge(): string
+    {
+        return $this->promotedUntil() ? 'Promoted' : ($this->isFeatured() ? 'Featured' : 'Live');
+    }
+
     public function isExpired(): bool
     {
         return strtolower((string) $this->ads_status) === 'expired';

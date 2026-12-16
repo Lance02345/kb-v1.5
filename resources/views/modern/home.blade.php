@@ -52,7 +52,7 @@
         @if(($featuredVehicles ?? collect())->count())
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach($featuredVehicles->take(6) as $vehicle)
-                    @include('livewire.partials.marketplace-card', ['vehicle' => $vehicle, 'badge' => 'Featured'])
+                    @include('livewire.partials.marketplace-card', ['vehicle' => $vehicle])
                 @endforeach
             </div>
         @else
@@ -64,7 +64,7 @@
         <div class="flex items-end justify-between gap-3">
             <div>
                 <h2 class="font-display text-2xl font-semibold text-white">Cars near {{ $nearbyCity }}</h2>
-                <p class="text-xs text-slate-400">Golden package and featured listings are prioritized first.</p>
+                <p class="text-xs text-slate-400">Promoted cars are shown first.</p>
             </div>
             <a href="{{ route('marketplace.index') }}" class="text-xs font-semibold uppercase tracking-wide text-amber-300 hover:text-amber-200">Browse all cars</a>
         </div>
@@ -74,13 +74,12 @@
                 @foreach($latestVehicles->take(4) as $vehicle)
                     @php
                         $vehicleRoute = $vehicle->listing ? route('vehicle', [$vehicle->listing->id, $vehicle->id]) : '#';
-                        $isFeatured = optional($vehicle->listing)->package_id == 2 || in_array(optional($vehicle->listing)->ads_featured, ['1', 'yes', 'YES'], true);
                     @endphp
                     <article class="group overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-lg shadow-black/10 transition duration-300 hover:-translate-y-1 hover:border-amber-300/40">
                         <a href="{{ $vehicleRoute }}" class="block relative">
                             <img src="{{ $vehicle->front_img ? asset('storage/photos/' . $vehicle->front_img) : asset('images/land1.jpg') }}" alt="{{ $vehicle->title ?? 'Vehicle photo' }}" loading="lazy" class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105">
-                            @if($isFeatured)
-                                <span class="absolute left-3 top-3 rounded-full border border-amber-300/40 bg-amber-300/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-200">Golden</span>
+                            @if($vehicle->listing?->isFeatured())
+                                <span class="absolute left-3 top-3 rounded-full border border-amber-300/40 bg-amber-300/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-200">{{ $vehicle->listing->badge() }}</span>
                             @endif
                         </a>
                         <div class="space-y-2 p-4">
@@ -141,7 +140,7 @@
         @if(($latestVehicles ?? collect())->count())
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach($latestVehicles->take(6) as $vehicle)
-                    @include('livewire.partials.marketplace-card', ['vehicle' => $vehicle, 'badge' => 'Live'])
+                    @include('livewire.partials.marketplace-card', ['vehicle' => $vehicle])
                 @endforeach
             </div>
         @else

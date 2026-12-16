@@ -51,8 +51,8 @@
                                 <a href="{{ route('user.invoice.show', $sparePart->invoice_id) }}" class="inline-flex rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-200 hover:border-slate-500">Invoice</a>
                             @endif
                             <a href="{{ route('user.sparepartsedit', $sparePart->id) }}" class="inline-flex rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-200 hover:border-slate-500">Edit</a>
-                            @if($sparePart->listing_id && !$sparePart->promotedUntil())
-                                <a href="{{ route('user.packages', $sparePart->listing_id) }}" class="inline-flex rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-200 hover:bg-amber-300/20">Promote</a>
+                            @if($sparePart->listing_id)
+                                <a href="{{ route('user.packages', $sparePart->listing_id) }}" class="inline-flex rounded-lg border border-amber-300/40 bg-amber-300/10 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-200 hover:bg-amber-300/20">{{ $sparePart->promotedUntil() ? 'Extend' : 'Promote' }}</a>
                             @endif
                             <form action="{{ route('user.sparepartsdestroy', $sparePart->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this spare part?');">
                                 @csrf

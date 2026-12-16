@@ -401,7 +401,7 @@ class ListingController extends Controller
     {
         $items = [];
 
-        foreach (SparePart::with('listing.package')->whereIn('listing_id', $listingIds)->get() as $part) {
+        foreach (SparePart::with('listing')->whereIn('listing_id', $listingIds)->get() as $part) {
             $items[$part->listing_id] = [
                 'type' => 'Spare part',
                 'title' => trim($part->make . ' - ' . $part->item_name, ' -'),
@@ -868,15 +868,11 @@ class ListingController extends Controller
 
         $part = SparePart::where('listing_id', $listing->id)->first();
 
-        if ($part?->promotedUntil()) {
-            return redirect()->route('user.myspareparts')
-                ->with('info', 'This part is already promoted until ' . $part->promotedUntil()->format('d M Y') . '.');
-        }
-
-        // Every part already has the free plan, so only the paid ones promote it.
-        $arr['packages'] = $part ? Package::where('package_amount', '>', 0)->orderBy('package_amount')->get() : Package::all();
+        // Every listing already has the free plan, so only the paid ones promote it.
+        $arr['packages'] = Package::where('package_amount', '>', 0)->orderBy('package_amount')->get();
         $arr['listing'] = $listing;
-        $arr['part'] = $part;
+        $arr['itemName'] = $part ? "{$part->make} - {$part->item_name}" : $listing->vehicles()->first()?->label();
+        $arr['section'] = $part ? 'Vehicle Parts' : 'the Marketplace';
 
         return view('user.packages')->with($arr);
 

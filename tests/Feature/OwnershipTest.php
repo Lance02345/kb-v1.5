@@ -36,7 +36,7 @@ class OwnershipTest extends TestCase
         $this->gold = Package::create(['package_name' => 'Gold', 'package_amount' => 5000, 'package_duration' => 60]);
         $this->listing = Listing::create([
             'ads_status' => 'Approved',
-            'ads_duration' => '2030-01-01',
+            'ads_duration' => now()->addDays(10)->format('Y-m-d'),
             'user_id' => $this->owner->id,
             'package_id' => $this->free->id,
         ]);
@@ -195,7 +195,7 @@ class OwnershipTest extends TestCase
         $this->post('/user/post_invoice', $data);
 
         $this->assertSame($this->free->id, (int) $this->listing->fresh()->package_id);
-        $this->assertSame('2030-01-01', $this->listing->fresh()->ads_duration);
+        $this->assertSame(now()->addDays(10)->format('Y-m-d'), $this->listing->fresh()->ads_duration);
 
         $invoice = Invoice::latest('id')->first();
         $stk = MpesaSTK::create(['invoice_id' => $invoice->id, 'order_id' => 'ORD-1', 'amount' => 5000, 'status' => 'pending']);

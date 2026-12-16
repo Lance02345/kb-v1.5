@@ -10,9 +10,12 @@
     <section class="rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
         <h1 class="font-display text-3xl font-bold text-white">Choose Your Boosting Plan</h1>
         <p class="mt-2 text-sm text-slate-300">Select one package then continue to checkout.</p>
-        @if(!empty($part))
-            <p class="mt-4 text-sm text-amber-200">Promoting: <span class="font-semibold">{{ $part->make }} - {{ $part->item_name }}</span></p>
-            <p class="mt-1 text-sm text-slate-300">It will show at the top of Vehicle Parts with a "Promoted" badge until the package ends. After that it stays listed as normal.</p>
+        @if($itemName)
+            <p class="mt-4 text-sm text-amber-200">Promoting: <span class="font-semibold">{{ $itemName }}</span></p>
+            @if($listing->promotedUntil())
+                <p class="mt-1 text-sm text-slate-300">Already promoted until {{ $listing->promotedUntil()->format('d M Y') }}. Buying again adds to the time left. If the two packages have different prices, the cheaper days count for less.</p>
+            @endif
+            <p class="mt-1 text-sm text-slate-300">It will show near the top of {{ $section }} with a "Promoted" badge until the package ends. Higher-priced packages show first. After that it stays listed as normal.</p>
         @endif
     </section>
 
