@@ -20,6 +20,7 @@ class SendPriceDropAlerts extends Command
         Favourites::query()
             ->with(['user', 'vehicle.carmodel.carmake'])
             ->whereHas('user')
+            ->whereHas('vehicle', fn ($q) => $q->fromActiveSellers())
             ->whereHas('vehicle.listing', fn ($q) => $q->whereIn('ads_status', Listing::LIVE_STATUSES))
             ->get()
             ->groupBy('user_id')

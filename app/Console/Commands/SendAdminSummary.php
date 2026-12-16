@@ -26,7 +26,7 @@ class SendAdminSummary extends Command
             'New users' => (string) User::where('created_at', '>=', $since)->count(),
             'New cars listed' => (string) $cars()->where('created_at', '>=', $since)->count(),
             'Cars waiting for review' => (string) $cars()->where('ads_status', 'Pending')->count(),
-            'Live cars' => (string) $cars()->whereIn('ads_status', Listing::LIVE_STATUSES)->count(),
+            'Live cars' => (string) $cars()->fromActiveSellers()->whereIn('ads_status', Listing::LIVE_STATUSES)->count(),
             'Invoices paid' => $paid->count() . ' (Ksh ' . number_format((float) $paid->sum('total')) . ')',
             'Invoices unpaid' => (string) Invoice::where('status', 'UNPAID')->where('total', '>', 0)->count(),
             // No result after 30 minutes, or money received but the invoice is still unpaid.

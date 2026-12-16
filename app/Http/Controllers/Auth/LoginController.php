@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 
 class LoginController extends Controller
@@ -46,6 +47,18 @@ class LoginController extends Controller
     {
         $this->middleware('guest')->except('logout');
     }
+    /** Runs after the password was accepted, so strangers can't find out who is blocked. */
+    protected function authenticated(Request $request, $user)
+    {
+        if ($user->isBlocked()) {
+            $this->guard()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([$this->username() => User::BLOCKED_MESSAGE]);
+        }
+    }
+
     public function redirectPath()
     {
         /** 
@@ -124,6 +137,12 @@ class LoginController extends Controller
                 'email' => $this->maskEmail($googleUser->email),
                 'has_name' => !empty($googleUser->name),
             ]);
+
+            if ($user?->isBlocked()) {
+                $this->ssoLog('info', 'refused, user is blocked', $attempt, ['user_id' => $user->id]);
+
+                return redirect()->route('login')->with('google_error', User::BLOCKED_MESSAGE);
+            }
 
             if ($user) {
                 $stage = 'assign role';

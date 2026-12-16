@@ -14,6 +14,19 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable, ProtectedWhenInUse;
 
+    public const BLOCKED_MESSAGE = 'Your account has been blocked. Contact us if you think this is a mistake.';
+
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
+    }
+
+    /** Admins can still open a blocked seller's pages. */
+    public function isHiddenFrom(?User $viewer): bool
+    {
+        return $this->isBlocked() && !($viewer?->is_superadmin || $viewer?->is_admin);
+    }
+
     public function isInUse(): bool
     {
         return Listing::where('user_id', $this->id)->exists()
@@ -60,6 +73,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
+        'blocked_at' => 'datetime',
     ];
     public function listing () {
         return $this->hasMany( 'App\Models\Listing');

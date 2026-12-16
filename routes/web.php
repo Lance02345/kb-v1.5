@@ -145,6 +145,7 @@ Route::group(['middleware' => ['auth:web', 'admin', 'submit.once'], 'prefix' => 
     Route::resource('carmodel', CarmodelController::class);
     Route::resource('city', CityController::class);
     Route::resource('county', CountyController::class);
+    Route::put('user/{user}/block', [AlluserController::class, 'block'])->name('user.block');
     Route::resource('user', AlluserController::class);
     Route::resource('role', RoleController::class);
     Route::resource('permission', PermissionController::class);

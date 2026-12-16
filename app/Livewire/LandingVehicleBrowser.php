@@ -98,6 +98,7 @@ class LandingVehicleBrowser extends Component
             ->select('vehicles.*')
             ->with(['carmodel.carmake', 'listing.category', 'listing.city', 'listing.user', 'vehiclephotos'])
             ->join('listings', 'listings.id', '=', 'vehicles.listing_id')
+            ->fromActiveSellers()
             ->whereIn('listings.ads_status', ['Approved', 'Active'])
             ->when($this->city !== '', fn ($q) => $q->where('listings.city_id', $this->city))
             ->when($this->make !== '', fn ($q) => $q->whereHas('carmodel', fn ($cq) => $cq->where('make_id', $this->make)))

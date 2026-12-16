@@ -61,9 +61,9 @@ public function marketplace()
         $arr['cities'] = City::orderBy('city')->get();
         $arr['makes'] = Carmake::orderBy('make')->get();
         $arr['models'] = Carmodel::orderBy('model')->get();
-        $arr['carevents'] = Carevent::query()->with('user')->latest('id')->take(6)->get();
-        $arr['latestSpareParts'] = SparePart::query()->promotedFirst()->latest('id')->take(6)->get();
-        $arr['latestGarages'] = Garage::query()->with('user')->latest('id')->take(8)->get();
+        $arr['carevents'] = Carevent::query()->fromActiveSellers()->with('user')->latest('id')->take(6)->get();
+        $arr['latestSpareParts'] = SparePart::query()->fromActiveSellers()->promotedFirst()->latest('id')->take(6)->get();
+        $arr['latestGarages'] = Garage::query()->fromActiveSellers()->with('user')->latest('id')->take(8)->get();
         $arr['nearbyGarages'] = $this->fetchNearbyItems(Garage::class, ['user'], $nearbyHint, $userLocation, 'garage_location');
         $arr['nearbyParts'] = $this->fetchNearbyItems(SparePart::class, ['user'], $nearbyHint, $userLocation, 'location');
 
@@ -71,6 +71,7 @@ public function marketplace()
         ->select('vehicles.*')
         ->with(['carmodel.carmake', 'listing.category', 'listing.city', 'listing.package', 'listing.user'])
         ->join('listings', 'listings.id', '=', 'vehicles.listing_id')
+        ->fromActiveSellers()
         ->where('listings.category_id', 2)
         ->whereIn('listings.ads_status', ['Approved', 'Active']);
 
@@ -133,7 +134,7 @@ public function marketplace()
 
     private function fetchNearbyItems(string $modelClass, array $relations, string $hint, ?array $coords, string $locationColumn, int $limit = 4)
     {
-        $query = $modelClass::query()->with($relations);
+        $query = $modelClass::query()->fromActiveSellers()->with($relations);
         $nearby = $this->applyLocationOrdering(clone $query, $coords, $hint, $locationColumn)
             ->limit($limit)
             ->get();
@@ -176,7 +177,7 @@ public function carmodel(Request $request) {
 }
 
 Public function category (){
-    $arr['vehicles'] = Vehicle::all();
+    $arr['vehicles'] = Vehicle::fromActiveSellers()->get();
     $arr['listings'] = Listing::all();
     return view ('pages.category')->with($arr);
     
@@ -311,6 +312,7 @@ Public function vehicles_list(){
         $viewer = Auth::user();
         $mayPreview = $viewer && ((int) $viewer->id === (int) $listing->user_id || $viewer->is_superadmin || $viewer->is_admin);
         abort_if(!empty($listing->review_reason) && !$mayPreview, 404);
+        abort_if((bool) $listing->user?->isHiddenFrom($viewer), 404);
 
         $vehicle->increment('views');
         $vehicle->save();
@@ -324,6 +326,7 @@ Public function vehicles_list(){
 
         $arr['similarVehicles'] = Vehicle::query()
             ->with(['carmodel.carmake', 'listing.city'])
+            ->fromActiveSellers()
             ->where('id', '!=', $vehicle->id)
             ->whereHas('listing', fn ($query) => $query->where('category_id', 2)->whereIn('ads_status', Listing::LIVE_STATUSES))
             ->when($makeName, fn ($query) => $query->whereHas('carmodel.carmake', fn ($sub) => $sub->where('make', $makeName)))
@@ -338,6 +341,8 @@ Public function vehicles_list(){
 
     public function seller(User $user)
     {
+        abort_if($user->isHiddenFrom(Auth::user()), 404);
+
         $sellerVehicleListings = Vehicle::query()
             ->with(['carmodel.carmake', 'listing.city', 'listing.category', 'listing.user'])
             ->whereHas('listing', function ($query) use ($user) {
@@ -467,13 +472,14 @@ Public function login(){
 }
 
 public function events(){
-    $carevents = Carevent::latest()->get();
+    $carevents = Carevent::fromActiveSellers()->latest()->get();
     return view('pages.eventspage', compact('carevents'));
 }
 
 public function show($id)
 {
     $carevent = Carevent::with('user')->findOrFail($id);
+    abort_if((bool) $carevent->user?->isHiddenFrom(Auth::user()), 404);
     return view('modern.single_event', compact('carevent'));
 }
 

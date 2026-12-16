@@ -112,6 +112,28 @@ class AlluserController extends Controller
       return redirect() -> route('admin.user.index')->with('success','Updated Successfully');
     }
 
+    /** The form says which state it wants, so an old tab can't undo someone else's change. */
+    public function block(Request $request, User $user)
+    {
+        abort_if(Gate::denies('user-access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        $block = (bool) $request->validate(['blocked' => 'required|boolean'])['blocked'];
+        $problem = match (true) {
+            $user->is(auth()->user()) => 'You cannot block your own account.',
+            $user->is_superadmin && !auth()->user()->is_superadmin => 'Only a superadmin can block or unblock a superadmin.',
+            default => null,
+        };
+
+        if ($problem) {
+            return redirect()->route('admin.user.index')->with('error', $problem);
+        }
+
+        $user->forceFill(['blocked_at' => $block ? ($user->blocked_at ?? now()) : null])->save();
+
+        return redirect()->route('admin.user.index')->with('success', $block
+            ? "{$user->name} is blocked. They cannot log in and their listings are hidden."
+            : "{$user->name} is unblocked. They can log in and their listings are back.");
+    }
+
     /**
      * Remove the specified resource from storage.
      *

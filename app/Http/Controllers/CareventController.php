@@ -24,7 +24,7 @@ class CareventController extends Controller
      */
     public function index()
     {
-        $carevents = Carevent::query()->with('user')->latest('id')->get();
+        $carevents = Carevent::query()->fromActiveSellers()->with('user')->latest('id')->get();
         return view('modern.events', ['carevents' => $carevents]);
     }
 

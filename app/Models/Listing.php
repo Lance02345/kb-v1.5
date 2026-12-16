@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HidesBlockedSellers;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 class Listing extends Model
 {
-    use HasFactory;
+    use HasFactory, HidesBlockedSellers;
 
     public const LIVE_STATUSES = ['Approved', 'Active'];
 

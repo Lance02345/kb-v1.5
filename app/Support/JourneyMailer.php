@@ -429,7 +429,7 @@ class JourneyMailer
     /** Optional emails: skipped for people who opted out, and always with an unsubscribe link. */
     private static function sendUpdate(User $user, string $subject, string $heading, string $message, string $ctaText, string $ctaUrl, array $details = []): bool
     {
-        if ($user->updates_opted_out_at || empty($user->email)) {
+        if ($user->updates_opted_out_at || $user->isBlocked() || empty($user->email)) {
             return false;
         }
 
@@ -471,7 +471,7 @@ class JourneyMailer
         ?string $ctaUrl = null,
         array $details = []
     ): void {
-        if (empty($user->email)) {
+        if ($user->isBlocked() || empty($user->email)) {
             return;
         }
 

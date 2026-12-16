@@ -60,6 +60,7 @@ class EmailActionController extends Controller
 
     private function canAnswer(Listing $listing): bool
     {
-        return in_array($listing->ads_status, [...Listing::LIVE_STATUSES, 'Expired'], true) && empty($listing->review_reason);
+        return in_array($listing->ads_status, [...Listing::LIVE_STATUSES, 'Expired'], true) && empty($listing->review_reason)
+            && !$listing->user?->isBlocked();
     }
 }

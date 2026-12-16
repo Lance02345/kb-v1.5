@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HidesBlockedSellers;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Carevent extends Model
 {
-    use HasFactory;
+    use HasFactory, HidesBlockedSellers;
 
     protected $fillable = [
         'event_title',

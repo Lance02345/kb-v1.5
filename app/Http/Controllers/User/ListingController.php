@@ -114,7 +114,7 @@ class ListingController extends Controller
     public function showFavoriteVehicles()
     {
         $user = auth()->user();
-        $favoriteVehicles = $user->favorites; // Assuming you've defined the relationship in the User model
+        $favoriteVehicles = $user->favorites()->whereHas('vehicle', fn ($query) => $query->fromActiveSellers())->get();
 
         $listings = Listing::all(); // Retrieve the listings data
 

@@ -24,7 +24,7 @@ class AskIfAvailable extends Command
             ->with(['user', 'vehicles.carmodel.carmake'])
             ->whereIn('ads_status', Listing::LIVE_STATUSES)
             ->whereHas('vehicles')
-            ->whereHas('user', fn ($q) => $q->whereNull('updates_opted_out_at'))
+            ->whereHas('user', fn ($q) => $q->whereNull('updates_opted_out_at')->whereNull('blocked_at'))
             ->where('created_at', '<=', $cutoff)
             ->where(fn ($q) => $q->whereNull('availability_asked_at')->orWhere('availability_asked_at', '<=', $cutoff))
             ->orderBy('created_at')

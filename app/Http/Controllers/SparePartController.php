@@ -200,14 +200,14 @@ class SparePartController extends Controller
 
     public function showspareparts(SparePart $spareParts, Listing $listing)
     {
-        $spareParts = SparePart::query()
+        $spareParts = SparePart::query()->fromActiveSellers()
             ->with('user')
             ->promotedFirst()
             ->latest('id')
             ->paginate(12);
 
         $categories = SparePart::CATEGORIES;
-        $categoryCounts = SparePart::query()
+        $categoryCounts = SparePart::query()->fromActiveSellers()
             ->selectRaw('category, COUNT(*) as total')
             ->whereNotNull('category')
             ->where('category', '!=', '')
@@ -224,7 +224,8 @@ class SparePartController extends Controller
     {
         $sparePart = SparePart::with('user')->findOrFail($id);
         $userWhoPosted = $sparePart->user;
-        $similarParts = SparePart::query()
+        abort_if((bool) $userWhoPosted?->isHiddenFrom(Auth::user()), 404);
+        $similarParts = SparePart::query()->fromActiveSellers()
             ->with('user')
             ->where('id', '!=', $sparePart->id)
             ->when($sparePart->make || $sparePart->category, function ($query) use ($sparePart) {
@@ -261,7 +262,7 @@ class SparePartController extends Controller
             // ... (other validation rules)
         ]);
 
-        $query = SparePart::query();
+        $query = SparePart::query()->fromActiveSellers();
 
         if ($request->has('make')) {
             $keywords = explode(' ', $request->input('make'));
@@ -301,7 +302,7 @@ class SparePartController extends Controller
 
         $spareParts = $query->with('user')->promotedFirst()->latest('id')->paginate(12)->withQueryString();
         $categories = SparePart::CATEGORIES;
-        $categoryCounts = SparePart::query()
+        $categoryCounts = SparePart::query()->fromActiveSellers()
             ->selectRaw('category, COUNT(*) as total')
             ->whereNotNull('category')
             ->where('category', '!=', '')

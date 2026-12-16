@@ -16,6 +16,7 @@ class ComparisonController extends Controller
         $vehicles = Vehicle::query()
             ->select('vehicles.*')
             ->with(['carmodel.carmake', 'listing', 'listing.city'])
+            ->fromActiveSellers()
             ->whereIn('id', $ids)
             ->orderByRaw('FIELD(id, ' . implode(',', $ids ?: [0]) . ')')
             ->get();

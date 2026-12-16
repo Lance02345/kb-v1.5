@@ -17,7 +17,7 @@ class CheckSavedSearches extends Command
         $this->info('Checking saved searches...');
 
         $now = now();
-        $searches = SavedSearch::with('user')->get();
+        $searches = SavedSearch::with('user')->whereHas('user', fn ($q) => $q->whereNull('blocked_at'))->get();
 
         foreach ($searches as $search) {
             $filters = $search->filters ?? [];
@@ -25,6 +25,7 @@ class CheckSavedSearches extends Command
                 ->select('vehicles.*')
                 ->with(['listing', 'listing.city'])
             ->join('listings', 'listings.id', '=', 'vehicles.listing_id')
+                ->fromActiveSellers()
                 ->whereIn('listings.ads_status', ['Approved', 'Active']);
 
             if (!empty($filters['city'])) {

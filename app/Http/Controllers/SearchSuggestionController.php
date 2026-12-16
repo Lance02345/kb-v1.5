@@ -23,6 +23,7 @@ class SearchSuggestionController extends Controller
             ->select('vehicles.*')
             ->with(['carmodel.carmake', 'listing.city'])
             ->join('listings', 'listings.id', '=', 'vehicles.listing_id')
+            ->fromActiveSellers()
             ->whereIn('listings.ads_status', ['Approved', 'Active'])
             ->where(function ($query) use ($wildcard) {
                 $query->where('vehicles.title', 'like', $wildcard)

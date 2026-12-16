@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HidesBlockedSellers;
 use App\Models\Concerns\Promotable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class SparePart extends Model
 {
-    use HasFactory, Promotable;
+    use HasFactory, HidesBlockedSellers, Promotable;
 
         public const CATEGORIES = [
             'Engine Parts',

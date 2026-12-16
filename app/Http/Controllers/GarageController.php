@@ -19,7 +19,7 @@ class GarageController extends Controller
 
     public function index()
     {
-        $garages = Garage::with('user')->latest('id')->paginate(12);
+        $garages = Garage::fromActiveSellers()->with('user')->latest('id')->paginate(12);
 
         return view('modern.garages', compact('garages'));
     }
@@ -87,6 +87,7 @@ class GarageController extends Controller
     public function show(Garage $garage)
     {
         $garage->load('user');
+        abort_if((bool) $garage->user?->isHiddenFrom(Auth::user()), 404);
         return view('modern.garage', compact('garage'));
     }
 

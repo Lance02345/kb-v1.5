@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HidesBlockedSellers;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Garage extends Model
 {
-    use HasFactory;
+    use HasFactory, HidesBlockedSellers;
     protected $fillable = [
         'garage_title',
         'garage_location',

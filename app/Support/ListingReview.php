@@ -59,6 +59,7 @@ class ListingReview
         }
 
         $prices = Vehicle::query()
+            ->fromActiveSellers()
             ->where('model_id', $vehicle->model_id)
             ->where('id', '!=', $vehicle->id)
             ->whereHas('listing', fn ($q) => $q->whereIn('ads_status', Listing::LIVE_STATUSES))
