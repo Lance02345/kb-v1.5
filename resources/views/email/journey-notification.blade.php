@@ -27,7 +27,7 @@
                     </tr>
                     <tr>
                         <td style="padding:0 20px 18px;">
-                            <p style="margin:0;font-size:15px;line-height:1.6;color:#cbd5e1;">{{ $messageLine }}</p>
+                            <p style="margin:0;font-size:15px;line-height:1.6;color:#cbd5e1;white-space:pre-line;">{{ $messageLine }}</p>
                         </td>
                     </tr>
 

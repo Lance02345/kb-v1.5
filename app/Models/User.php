@@ -27,6 +27,12 @@ class User extends Authenticatable
         return $this->isBlocked() && !($viewer?->is_superadmin || $viewer?->is_admin);
     }
 
+    /** The first page after signing in. Sellers may not open the admin dashboard. */
+    public function homeUrl(): string
+    {
+        return route($this->is_superadmin || $this->is_admin ? 'admin.dashboard' : 'user.my_list');
+    }
+
     public function isInUse(): bool
     {
         return Listing::where('user_id', $this->id)->exists()

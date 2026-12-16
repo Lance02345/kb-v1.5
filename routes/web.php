@@ -30,6 +30,7 @@ use App\Http\Controllers\CareventController;
 use App\Http\Controllers\MpesaSTKPUSHController;
 use App\Http\Controllers\TumaPaymentController;
 use App\Http\Controllers\TumaWebhookController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\EmailActionController;
 use App\Http\Controllers\SharePreviewController;
 use App\Models\Carevent;
@@ -55,6 +56,7 @@ Route :: get ('about_us',  [PagesController::class, 'about_us'])->name('about_us
 Route :: get ('ad_list_view',  [PagesController::class, 'ad_list_view'])->name('ad_list_view');
 Route :: get ('blog',  [PagesController::class, 'blog'])->name('blog');
 Route :: get ('contact_us',  [PagesController::class, 'contact_us'])->name('contact_us');
+Route::post('contact_us', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.send');
 Route :: get ('signup',  [PagesController::class, 'signup'])->name('signup');
 Route :: get ('carevent',  [CareventController::class, 'index'])->name('carevent');
 Route:: get('events', [PagesController::class, 'events'])->name('event');

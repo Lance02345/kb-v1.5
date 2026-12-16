@@ -1,66 +1,54 @@
-@extends('layouts.kingsbridge')
+@extends('layouts.modern-app')
+
+@section('title', 'Contact Us - Kingsbridge Motors')
+@section('description', 'Ask Kingsbridge Motors about buying, selling or promoting a car or spare part.')
+
 @section('content')
+@include('modern._nav')
 
+@php($field = 'w-full rounded-lg border border-slate-700 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-amber-300 focus:outline-none')
 
-<!-- page title -->
-<!--================================
-=            Page Title            =
-=================================-->
-<section class="page-title">
-	<!-- Container Start -->
-	<div class="container">
-		<div class="row">
-			<div class="col-md-8 offset-md-2 text-center">
-				<!-- Title text -->
-				<h3>Contact Us</h3>
-			</div>
-		</div>
-	</div>
-	<!-- Container End -->
-</section>
-<!-- page title -->
+<main class="grid w-full gap-6 px-4 py-10 sm:px-6 lg:grid-cols-3 lg:px-10">
+    <section class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
+        <h1 class="font-display text-3xl font-bold text-white">Contact us</h1>
+        <p class="text-sm text-slate-300">Questions about a listing, a payment or your account? Send us a message and we will reply by email.</p>
+        <div class="space-y-3 text-sm">
+            <p class="text-slate-400">Phone<br><a href="tel:+254703126261" class="font-semibold text-white hover:text-amber-200">+254 703 126 261</a></p>
+            <p class="text-slate-400">Location<br><span class="font-semibold text-white">Nandi Road, Karen, Nairobi</span></p>
+        </div>
+        <p class="text-sm text-slate-400">To ask about a car or part, open its page and contact the seller there.</p>
+    </section>
 
-<!-- contact us start-->
-<section class="section">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-6">
-                <div class="contact-us-content p-4">
-                    <h5>Contact Us</h5>
-                    <h1 class="pt-3">Hello, what's on your mind?</h1>
-                    <p class="pt-3 pb-5">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla elit dolor, blandit vel euismod ac, lentesque et dolor. Ut id tempus ipsum.</p>
+    <section class="rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8 lg:col-span-2">
+        <form action="{{ route('contact.send') }}" method="POST" class="space-y-4">
+            @csrf
+            <div class="hidden" aria-hidden="true">
+                <label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="name" class="mb-1 block text-sm font-medium text-slate-200">Name</label>
+                    <input id="name" type="text" name="name" value="{{ old('name', Auth::user()?->name) }}" maxlength="100" required autocomplete="name" class="{{ $field }}">
+                    @error('name')<p class="mt-1 text-xs text-rose-300">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <label for="email" class="mb-1 block text-sm font-medium text-slate-200">Email</label>
+                    <input id="email" type="email" name="email" value="{{ old('email', Auth::user()?->email) }}" required autocomplete="email" class="{{ $field }}">
+                    @error('email')<p class="mt-1 text-xs text-rose-300">{{ $message }}</p>@enderror
                 </div>
             </div>
-            <div class="col-md-6">
-                    <form action="#">
-                        <fieldset class="p-4">
-                            <div class="form-group">
-                                <div class="row">
-                                    <div class="col-lg-6 py-2">
-                                        <input type="text" placeholder="Name *" class="form-control" required>
-                                    </div>
-                                    <div class="col-lg-6 pt-2">
-                                        <input type="email" placeholder="Email *" class="form-control" required>
-                                    </div>
-                                </div>
-                            </div>
-                            <select name="" id="" class="form-control w-100">
-                                <option value="1">Select Category</option>
-                                <option value="1">Laptop</option>
-                                <option value="1">iPhone</option>
-                                <option value="1">Monitor</option>
-                                <option value="1">I need</option>
-                            </select>
-                            <textarea name="message" id=""  placeholder="Message *" class="border w-100 p-3 mt-3 mt-lg-4"></textarea>
-                            <div class="btn-grounp">
-                                <button type="submit" class="btn btn-primary mt-2 float-right">SUBMIT</button>
-                            </div>
-                        </fieldset>
-                    </form>
+            <div>
+                <label for="phone" class="mb-1 block text-sm font-medium text-slate-200">Phone (optional)</label>
+                <input id="phone" type="tel" name="phone" value="{{ old('phone', Auth::user()?->phone_number) }}" maxlength="30" autocomplete="tel" class="{{ $field }}">
+                @error('phone')<p class="mt-1 text-xs text-rose-300">{{ $message }}</p>@enderror
             </div>
-        </div>
-    </div>
-</section>
-<!-- contact us end -->
-
+            <div>
+                <label for="message" class="mb-1 block text-sm font-medium text-slate-200">Message</label>
+                <textarea id="message" name="message" rows="6" minlength="10" maxlength="3000" required class="{{ $field }}">{{ old('message') }}</textarea>
+                @error('message')<p class="mt-1 text-xs text-rose-300">{{ $message }}</p>@enderror
+            </div>
+            <button type="submit" class="rounded-lg bg-amber-300 px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-amber-200">Send message</button>
+        </form>
+    </section>
+</main>
 @endsection

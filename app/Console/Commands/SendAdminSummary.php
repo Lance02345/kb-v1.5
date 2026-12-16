@@ -37,10 +37,7 @@ class SendAdminSummary extends Command
             'Emails that failed' => (string) ((int) Cache::get(JourneyMailer::failureKey(now())) + (int) Cache::get(JourneyMailer::failureKey($since))),
         ];
 
-        $recipients = array_filter(array_map('trim', explode(',', (string) config('automation.summary_email'))))
-            ?: User::whereHas('roles', fn ($q) => $q->where('roles.id', 1))->pluck('email')->all();
-
-        $sent = collect($recipients)->filter(fn ($email) => JourneyMailer::sendAdminSummary($email, $details))->count();
+        $sent = collect(JourneyMailer::adminEmails())->filter(fn ($email) => JourneyMailer::sendAdminSummary($email, $details))->count();
         $this->info("Admin summaries sent: {$sent}.");
 
         return self::SUCCESS;

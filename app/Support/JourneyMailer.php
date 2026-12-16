@@ -409,6 +409,33 @@ class JourneyMailer
         );
     }
 
+    /** @return string[] */
+    public static function adminEmails(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) config('automation.summary_email')))))
+            ?: User::whereHas('roles', fn ($query) => $query->where('roles.id', 1))->pluck('email')->all();
+    }
+
+    /** Sends a contact form message to the admins. True when at least one email went out. */
+    public static function sendContactMessage(array $message): bool
+    {
+        $sent = false;
+
+        foreach (static::adminEmails() as $email) {
+            $mail = new JourneyNotification(
+                'Website message from ' . $message['name'],
+                'New message from the contact page',
+                $message['message'],
+                null,
+                null,
+                ['Name' => $message['name'], 'Email' => $message['email'], 'Phone' => ($message['phone'] ?? null) ?: '-']
+            );
+            $sent = static::deliver($email, $mail->replyTo($message['email'], $message['name'])) || $sent;
+        }
+
+        return $sent;
+    }
+
     public static function sendAdminSummary(string $email, array $details): bool
     {
         return static::deliver($email, new JourneyNotification(
