@@ -59,6 +59,9 @@
                     <tr>
                         <td style="padding:16px 20px;background:#0b1327;border-top:1px solid #334155;">
                             <p style="margin:0;font-size:12px;color:#94a3b8;">Kingsbridge Motors Kenya</p>
+                            @if(!empty($unsubscribeUrl))
+                                <p style="margin:6px 0 0;font-size:12px;"><a href="{{ $unsubscribeUrl }}" style="color:#94a3b8;">Stop these updates</a></p>
+                            @endif
                         </td>
                     </tr>
                 </table>

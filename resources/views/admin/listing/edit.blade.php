@@ -15,6 +15,9 @@
                     @method('put')
                     <div class="form-group">
                         <label>Ad Status</label>
+                        @if($listing->review_reason)
+                            <p class="text-danger">Held for review: {{ $listing->review_reason }}</p>
+                        @endif
                         <select name="ads_status" class="form-control  @error('ads_status') is-invalid @enderror" >
                             <option selected>{{$listing->ads_status}}</option>
                             <option>Pending</option>

@@ -12,6 +12,8 @@ use App\Console\Commands\ExpireListings;
 
 class Kernel extends ConsoleKernel
 {
+    private const NAIROBI = 'Africa/Nairobi';
+
     /**
      * The Artisan commands provided by your application.
      *
@@ -33,6 +35,14 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('payments:reconcile')->everyFiveMinutes()->withoutOverlapping(30);
+        $schedule->command('db:backup')->dailyAt('02:30')->timezone(self::NAIROBI)->withoutOverlapping(60);
+        $schedule->command('admin:daily-summary')->dailyAt('07:00')->timezone(self::NAIROBI);
+        $schedule->command('invoices:follow-up')->dailyAt('09:00')->timezone(self::NAIROBI);
+        $schedule->command('users:remind-phone')->dailyAt('09:30')->timezone(self::NAIROBI);
+        $schedule->command('sellers:weekly-report')->weeklyOn(1, '12:00')->timezone(self::NAIROBI);
+        $schedule->command('listings:ask-available')->dailyAt('14:00')->timezone(self::NAIROBI);
+        $schedule->command('favourites:price-drops')->dailyAt('17:00')->timezone(self::NAIROBI);
         $schedule->command('listings:expire')->dailyAt('07:00')->withoutOverlapping();
         $schedule->command('journey:send-reminders')->dailyAt('08:00');
         $schedule->command('saved-searches:check')->hourly();

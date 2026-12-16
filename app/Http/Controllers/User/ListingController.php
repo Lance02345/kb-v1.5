@@ -29,6 +29,7 @@ use PhpParser\Node\Expr\List_;
 use App\Models\User;
 use App\Support\JourneyMailer;
 use App\Support\ListingBilling;
+use App\Support\ListingReview;
 use App\Support\OptimizedImageStore;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Log;
@@ -141,6 +142,11 @@ class ListingController extends Controller
         $validated = $request->validate([
             'action' => ['required', Rule::in(['mark_sold', 'mark_active', 'renew_30d'])],
         ]);
+
+        $needsReview = strtolower((string) $listing->ads_status) === 'pending' || !empty($listing->review_reason);
+        if ($validated['action'] === 'mark_active' && $needsReview) {
+            return back()->with('success', 'This listing is waiting for our team to review it.');
+        }
 
         $message = 'Listing updated successfully.';
         switch ($validated['action']) {
@@ -468,6 +474,7 @@ class ListingController extends Controller
             $vehicle->save();
 
             $billing = ListingBilling::applyFreePackageToListing($listing);
+            $held = ListingReview::check($listing, $vehicle, $request);
 
             DB::commit();
             Log::info('Vehicle saved successfully.', ['vehicle_id' => $vehicle->id]);
@@ -479,7 +486,9 @@ class ListingController extends Controller
 
             return redirect()
                 ->route('user.index_vehiclesale')
-                ->with('success', 'Vehicle listing added successfully. Free package + invoice applied.');
+                ->with('success', $held
+                    ? 'Vehicle listing added. Our team will check it before buyers can see it.'
+                    : 'Vehicle listing added successfully. Free package + invoice applied.');
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error('store_vehiclesale failed', [
@@ -654,6 +663,10 @@ class ListingController extends Controller
         }
 
         $vehicle->update();
+        // Otherwise a clean car could be approved and then edited into a scam.
+        if ($vehicle->wasChanged(['price', 'description', 'model_id']) || $request->allFiles()) {
+            ListingReview::check($listing, $vehicle, $request);
+        }
         $listing->load('user');
         JourneyMailer::sendListingEdited($listing, $vehicle, 'vehicle');
 

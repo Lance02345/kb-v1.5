@@ -30,6 +30,10 @@ class TumaPaymentController extends Controller
                 return response()->json(['message' => 'Invoice is already paid.'], 409);
             }
 
+            if (strtoupper((string) $invoice->status) === 'CANCELLED') {
+                return response()->json(['message' => 'This invoice was cancelled. Choose the package again to get a new one.'], 409);
+            }
+
             $data = $request->validate([
                 'phone' => ['required', 'string'],
             ]);

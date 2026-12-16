@@ -51,6 +51,25 @@ class Vehicle extends Model
         
     ];
 
+    private const PHOTO_FIELDS = [
+        'front_img', 'back_img', 'right_img', 'left_img', 'interiorf_img',
+        'interiorb_img', 'engine_img', 'opt_img1', 'opt_img2', 'opt_img3',
+    ];
+
+    public function label(): string
+    {
+        return trim(implode(' ', array_filter([
+            $this->carmodel?->carmake?->make,
+            $this->carmodel?->model,
+            $this->year_of_build,
+        ]))) ?: 'Vehicle';
+    }
+
+    public function photoCount(): int
+    {
+        return count(array_filter($this->only(self::PHOTO_FIELDS)));
+    }
+
  public function listing()
     {
         return $this->belongsTo(Listing::class);

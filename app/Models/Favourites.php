@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 class Favourites extends Model
 {
     use HasFactory;
-    protected $fillable = ['user_id', 'vehicle_id',];
+    protected $fillable = ['user_id', 'vehicle_id', 'last_seen_price'];
 
     public function user () {
         return $this->belongsTo(User::class, 'user_id');

@@ -306,6 +306,13 @@ Public function vehicles_list(){
     
 }
     public function vehicle(Listing $listing, Vehicle $vehicle){
+        abort_unless((int) $vehicle->listing_id === (int) $listing->id, 404);
+
+        // Cars held for review are only visible to their seller and admins.
+        $viewer = Auth::user();
+        $mayPreview = $viewer && ((int) $viewer->id === (int) $listing->user_id || $viewer->is_superadmin || $viewer->is_admin);
+        abort_if(!empty($listing->review_reason) && !$mayPreview, 404);
+
         $vehicle->increment('views');
         $vehicle->save();
         $listing->loadMissing('user');

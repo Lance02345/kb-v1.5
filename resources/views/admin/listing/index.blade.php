@@ -38,7 +38,7 @@
                                     <tr>
                                         <td class="text-nowrap">{{ $listing->id }}</td>
                                         <td>{{ optional($listing->category)->category_name }} - {{ optional($listing->city)->city }}</td>
-                                        <td class="text-nowrap">{{ $listing->ads_status }}</td>
+                                        <td>{{ $listing->ads_status }}@if($listing->review_reason)<br><small class="text-danger">{{ $listing->review_reason }}</small>@endif</td>
                                         <td class="text-nowrap">{{ $listing->ads_featured }}</td>
                                         <td class="text-nowrap">{{ $listing->ads_duration }}</td>
                                         <td>{{ optional($listing->package)->package_name }}</td>

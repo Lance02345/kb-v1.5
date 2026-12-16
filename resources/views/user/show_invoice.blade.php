@@ -73,7 +73,11 @@
         </div>
     </section>
 
-    @if(strtoupper((string) $invoice->status) !== 'PAID')
+    @if($invoiceStatus === 'CANCELLED')
+        <section class="rounded-2xl border border-slate-700 bg-slate-900 p-6">
+            <p class="text-sm text-slate-300">This invoice was cancelled. To buy the package, choose Boost on your listing to get a new one.</p>
+        </section>
+    @elseif($invoiceStatus !== 'PAID')
         <section class="rounded-2xl border border-amber-300/30 bg-amber-500/10 p-6">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div>

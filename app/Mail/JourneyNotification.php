@@ -22,7 +22,8 @@ class JourneyNotification extends Mailable
         string $messageLine,
         ?string $ctaText = null,
         ?string $ctaUrl = null,
-        array $details = []
+        array $details = [],
+        public ?string $unsubscribeUrl = null
     ) {
         $this->heading = $heading;
         $this->messageLine = $messageLine;

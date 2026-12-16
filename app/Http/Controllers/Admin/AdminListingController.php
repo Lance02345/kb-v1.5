@@ -38,7 +38,11 @@ class AdminListingController extends Controller
             $validatedData['ads_duration'] = now()->addDays((int) $validatedData['ads_duration'])->format('Y-m-d');
         }
     
-      $listing->update($validatedData);
+      $listing->fill($validatedData);
+      if (in_array($listing->ads_status, Listing::LIVE_STATUSES, true) && $listing->review_reason) {
+          $listing->review_reason = null; // checked and approved
+      }
+      $listing->save();
 
       if (strtoupper((string) $oldStatus) !== strtoupper((string) $listing->ads_status)) {
           $listing->load('user');

@@ -9,8 +9,10 @@ use App\Models\Listing;
 use App\Models\SparePart;
 use App\Models\User;
 use App\Models\Vehicle;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 class JourneyMailer
 {
@@ -323,6 +325,126 @@ class JourneyMailer
         );
     }
 
+    /** @param \App\Models\Favourites[] $drops */
+    public static function sendPriceDrops(User $user, array $drops): bool
+    {
+        $details = [];
+        foreach ($drops as $favourite) {
+            $details[$favourite->vehicle->label() . ' (#' . $favourite->vehicle->listing_id . ')'] =
+                format_currency($favourite->last_seen_price) . ' → ' . format_currency($favourite->vehicle->price);
+        }
+
+        $count = count($drops);
+
+        return static::sendUpdate(
+            $user,
+            $count === 1 ? 'Price drop on a car you saved' : "Price drops on {$count} cars you saved",
+            'Good news: the price dropped',
+            $count === 1 ? 'A car in your favourites just got cheaper.' : 'Some cars in your favourites just got cheaper.',
+            'View Favourites',
+            route('user.favourite_list'),
+            $details
+        );
+    }
+
+    public static function sendWeeklyReport(User $user, array $lines, int $total): bool
+    {
+        $message = 'Here is how your live cars are doing.';
+        if ($total > count($lines)) {
+            $message .= ' Showing your ' . count($lines) . ' most viewed of ' . $total . '.';
+        }
+
+        return static::sendUpdate($user, 'Your weekly car report', 'Your week on Kingsbridge', $message, 'Manage Listings', route('user.my_list'), $lines);
+    }
+
+    public static function sendAvailabilityCheck(Listing $listing): bool
+    {
+        $user = $listing->user;
+        $vehicle = $listing->vehicles->first();
+        if (!$user || !$vehicle) {
+            return false;
+        }
+
+        return static::sendUpdate(
+            $user,
+            'Is your ' . $vehicle->label() . ' still for sale?',
+            'Still for sale?',
+            'Your ' . $vehicle->label() . ' has been listed for a while. Tell us if it is sold or still available. Saying it is available keeps it live for at least 30 more days, free.',
+            'Answer Now',
+            static::signedUrl('email.availability', ['listing' => $listing->id], 14),
+            ['Listing ID' => (string) $listing->id, 'Price' => format_currency($vehicle->price)]
+        );
+    }
+
+    public static function sendAddPhoneReminder(User $user): bool
+    {
+        return static::sendUpdate(
+            $user,
+            'Add your phone number',
+            'One step left',
+            'Your account has no phone number, so buyers cannot call or WhatsApp you about anything you list. Adding it takes a minute.',
+            'Add Phone Number',
+            route('user.user_profile', $user->id)
+        );
+    }
+
+    public static function sendInvoiceOverdue(Invoice $invoice, int $daysLeft): void
+    {
+        if (!$invoice->user) {
+            return;
+        }
+
+        static::sendToUser(
+            $invoice->user,
+            'Invoice overdue',
+            'Your invoice is overdue',
+            "Your invoice has not been paid. It will be cancelled in {$daysLeft} days. If you no longer want the package, you don't need to do anything.",
+            'Pay Invoice',
+            route('user.invoice.show', $invoice->id),
+            [
+                'Invoice ID' => (string) $invoice->id,
+                'Due Date' => (string) $invoice->due_date,
+                'Total' => 'Ksh ' . number_format((float) $invoice->total, 2),
+            ]
+        );
+    }
+
+    public static function sendAdminSummary(string $email, array $details): bool
+    {
+        return static::deliver($email, new JourneyNotification(
+            'Daily summary - ' . now()->timezone('Africa/Nairobi')->format('d M Y'),
+            'Last 24 hours',
+            'What happened on the site since yesterday.',
+            'Review Listings',
+            route('admin.listing.index'),
+            $details
+        ));
+    }
+
+    public static function failureKey(\DateTimeInterface $day): string
+    {
+        return 'email-failures:' . $day->format('Y-m-d');
+    }
+
+    /** Optional emails: skipped for people who opted out, and always with an unsubscribe link. */
+    private static function sendUpdate(User $user, string $subject, string $heading, string $message, string $ctaText, string $ctaUrl, array $details = []): bool
+    {
+        if ($user->updates_opted_out_at || empty($user->email)) {
+            return false;
+        }
+
+        return static::deliver($user->email, new JourneyNotification(
+            $subject, $heading, $message, $ctaText, $ctaUrl, $details,
+            static::signedUrl('email.unsubscribe', ['user' => $user->id])
+        ));
+    }
+
+    /** Signed without the domain, so links work with and without "www". */
+    private static function signedUrl(string $route, array $parameters, ?int $days = null): string
+    {
+        return url(URL::signedRoute($route, $parameters, $days ? now()->addDays($days) : null, false));
+    }
+
     public static function sendProfileUpdated(User $user, array $changes): void
     {
         if (empty($changes)) {
@@ -353,21 +475,25 @@ class JourneyMailer
             return;
         }
 
+        static::deliver($user->email, new JourneyNotification($subject, $heading, $message, $ctaText, $ctaUrl, $details));
+    }
+
+    private static function deliver(string $email, JourneyNotification $mail): bool
+    {
         try {
-            Mail::to($user->email)->send(new JourneyNotification(
-                $subject,
-                $heading,
-                $message,
-                $ctaText,
-                $ctaUrl,
-                $details
-            ));
+            Mail::to($email)->send($mail);
+
+            return true;
         } catch (\Throwable $e) {
             Log::warning('Journey email failed', [
-                'email' => $user->email,
-                'subject' => $subject,
+                'email' => $email,
+                'subject' => $mail->subjectLine,
                 'message' => $e->getMessage(),
             ]);
+            Cache::add(static::failureKey(now()), 0, now()->addDays(3));
+            Cache::increment(static::failureKey(now()));
+
+            return false;
         }
     }
 }

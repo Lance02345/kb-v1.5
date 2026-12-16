@@ -133,7 +133,7 @@
                                     </form>
                                 @endif
 
-                                @if(!in_array($status, ['approved', 'active', 'expired']))
+                                @if(!in_array($status, ['approved', 'active', 'expired', 'pending']))
                                     <form action="{{ route('user.listing.quick_action', $listing->id) }}" method="post">
                                         @csrf
                                         <input type="hidden" name="action" value="mark_active">

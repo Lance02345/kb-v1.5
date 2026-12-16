@@ -2,6 +2,7 @@
 
 namespace App\Services\Tuma;
 
+use App\Models\Invoice;
 use App\Models\MpesaSTK;
 use App\Support\JourneyMailer;
 use App\Support\ListingBilling;
@@ -9,14 +10,22 @@ use Illuminate\Support\Facades\Log;
 
 class TumaPaymentSync
 {
+    // Innermost first: an outer "status" may only say that the API request itself succeeded.
+    private const STATUS_KEYS = [
+        'response.data.payment_status',
+        'data.payment_status',
+        'payment_status',
+        'response.data.status',
+        'data.status',
+        'status',
+        'Body.stkCallback.ResultDesc',
+    ];
+
+    private const NOT_PAID_STATUSES = ['pending', 'processing', 'initiated', 'queued', 'failed', 'cancelled', 'canceled', 'expired', 'rejected', 'declined'];
+
     public function sync(MpesaSTK $mpesa, array $payload): MpesaSTK
     {
-        $status = $this->extract($payload, [
-            'status',
-            'data.status',
-            'response.data.status',
-            'Body.stkCallback.ResultDesc',
-        ], $mpesa->status);
+        $status = $this->extract($payload, self::STATUS_KEYS, $mpesa->status);
 
         $mpesa->fill([
             'status' => $status,
@@ -47,9 +56,20 @@ class TumaPaymentSync
         }
 
         $previousStatus = strtoupper((string) $invoice->status);
-        $invoice->status = 'PAID';
-        $invoice->paid = max((float) $invoice->paid, (float) ($mpesa->amount ?? $invoice->total));
-        $invoice->save();
+
+        // The webhook, the invoice page and payments:reconcile can all report the same payment
+        // at once. Only the one that changes the row carries on, so nothing is applied twice.
+        $changed = Invoice::whereKey($invoice->id)
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'PAID'))
+            ->update([
+                'status' => 'PAID',
+                'paid' => max((float) $invoice->paid, (float) ($mpesa->amount ?? $invoice->total)),
+            ]);
+        $invoice->refresh();
+
+        if ($changed === 0) {
+            return;
+        }
 
         Log::info('Invoice status transitioned to PAID.', [
             'invoice_id' => $invoice->id,
@@ -59,14 +79,13 @@ class TumaPaymentSync
             'user_id' => $invoice->user_id,
         ]);
 
-        if ($previousStatus !== 'PAID') {
-            ListingBilling::activateInvoicePackage($invoice);
-            JourneyMailer::sendInvoiceStatusUpdated($invoice, $previousStatus ?: null);
-        }
+        ListingBilling::activateInvoicePackage($invoice);
+        JourneyMailer::sendInvoiceStatusUpdated($invoice, $previousStatus ?: null);
 
         $listing = $invoice->listing;
 
-        if ($listing && !in_array(strtolower((string) $listing->ads_status), ['approved', 'active', 'sold'], true)) {
+        // A car held for review stays held until an admin approves it.
+        if ($listing && empty($listing->review_reason) && !in_array(strtolower((string) $listing->ads_status), ['approved', 'active', 'sold'], true)) {
             $oldStatus = $listing->ads_status;
             $listing->ads_status = 'Approved';
             $listing->save();
@@ -76,25 +95,26 @@ class TumaPaymentSync
 
     protected function isSuccessfulPayment(array $payload, mixed $fallbackStatus = null): bool
     {
-        $status = strtolower((string) $this->extract($payload, [
-            'status',
-            'data.status',
-            'response.data.status',
-            'Body.stkCallback.ResultDesc',
-        ], $fallbackStatus));
+        $reportedStatus = strtolower((string) $this->extract($payload, self::STATUS_KEYS));
+        if (in_array($reportedStatus, self::NOT_PAID_STATUSES, true)) {
+            return false;
+        }
+
+        $status = $reportedStatus !== '' ? $reportedStatus : strtolower((string) $fallbackStatus);
 
         if (in_array($status, ['completed', 'paid', 'success', 'successful', 'succeeded'], true)) {
             return true;
         }
 
-        $resultCode = (int) $this->extract($payload, [
+        $resultCode = $this->extract($payload, [
             'result_code',
             'data.result_code',
             'response.data.result_code',
             'Body.stkCallback.ResultCode',
-        ], -1);
+        ]);
 
-        return $resultCode === 0;
+        // is_numeric first: (int) would turn any text into 0, which means "paid".
+        return is_numeric($resultCode) && (int) $resultCode === 0;
     }
 
     protected function extract(array $payload, array $keys, mixed $default = null): mixed

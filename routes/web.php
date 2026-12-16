@@ -30,6 +30,7 @@ use App\Http\Controllers\CareventController;
 use App\Http\Controllers\MpesaSTKPUSHController;
 use App\Http\Controllers\TumaPaymentController;
 use App\Http\Controllers\TumaWebhookController;
+use App\Http\Controllers\EmailActionController;
 use App\Models\Carevent;
 use Illuminate\Support\Facades\Auth;
 
@@ -253,6 +254,13 @@ Route::group(['middleware' => ['auth:web'], 'prefix' => 'user', 'as' => 'user.']
 Route::group(['middleware' => ['auth:web', 'admin']], function () {
     Route::get('user/export', [ListingController::class, 'export'])->name('export');
     Route::get('user/exportpackage', [ListingController::class, 'exportpackage'])->name('exportpackage');
+});
+
+Route::middleware(['signed:relative', 'throttle:30,1'])->group(function () {
+    Route::get('/email/availability/{listing}', [EmailActionController::class, 'availability'])->name('email.availability');
+    Route::post('/email/availability/{listing}', [EmailActionController::class, 'answerAvailability']);
+    Route::get('/email/unsubscribe/{user}', [EmailActionController::class, 'unsubscribe'])->name('email.unsubscribe');
+    Route::post('/email/unsubscribe/{user}', [EmailActionController::class, 'confirmUnsubscribe']);
 });
 
 Route::post('/webhook/tuma', TumaWebhookController::class);
