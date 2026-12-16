@@ -7,6 +7,15 @@
     <meta name="theme-color" content="#0b1020">
     <title>@yield('title', 'Kingsbridge Marketplace')</title>
 
+    {{-- Link previews (WhatsApp, Facebook, X). Section values are already escaped. --}}
+    <meta property="og:site_name" content="Kingsbridge Motors">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:title" content="{!! $__env->yieldContent('share_title') ?: $__env->yieldContent('title', 'Kingsbridge Motors') !!}">
+    <meta property="og:description" content="@yield('description', 'Modern vehicle marketplace')">
+    <meta property="og:image" content="@yield('share_image', asset('images/king2.png'))">
+    <meta name="twitter:card" content="{{ $__env->hasSection('share_image') ? 'summary_large_image' : 'summary' }}">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">

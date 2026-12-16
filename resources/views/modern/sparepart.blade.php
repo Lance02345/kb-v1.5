@@ -1,7 +1,9 @@
 @extends('layouts.modern-app')
 
 @section('title', ($sparePart->make . ' - ' . $sparePart->item_name) . ' | Kingsbridge Motors')
-@section('description', 'Spare part details, photos, seller info, and contact options.')
+@section('share_title', trim($sparePart->make . ' ' . $sparePart->item_name) . ((float) $sparePart->price > 0 ? ' - ' . format_currency($sparePart->price) : ''))
+@section('description', implode(' · ', array_filter([$sparePart->condition, $sparePart->location])) ?: 'Spare part on Kingsbridge Motors.')
+@section('share_image', share_image_url($sparePart->front_img ? 'photos/' . $sparePart->front_img : null))
 
 @section('content')
 @include('modern._nav')

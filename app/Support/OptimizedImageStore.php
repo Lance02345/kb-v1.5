@@ -177,6 +177,48 @@ class OptimizedImageStore
         ];
     }
 
+    /**
+     * Path of a 1200x630 copy for link previews, made on first use. Null if it can't be made.
+     */
+    public function sharePreview(string $relativePath): ?string
+    {
+        $disk = Storage::disk('public');
+        $preview = 'previews/' . sha1($relativePath) . '.jpg';
+
+        if ($disk->exists($preview)) {
+            return $preview;
+        }
+
+        // Full-size phone photos need more than the usual limit. If the host refuses, the check below still protects us.
+        $limit = $this->parseIniBytes((string) ini_get('memory_limit'));
+        if ($limit > 0 && $limit < 512 * 1024 * 1024) {
+            @ini_set('memory_limit', '512M');
+        }
+
+        if (!$this->canSafelyDecode($disk->path($relativePath))['allowed']) {
+            return null;
+        }
+
+        // Written under a temporary name first, so nobody is served a half-written file.
+        $temporary = $disk->path('previews/' . uniqid('tmp_', true) . '.jpg');
+
+        try {
+            $disk->makeDirectory('previews');
+            $image = Image::make($disk->path($relativePath));
+            if (function_exists('exif_read_data')) {
+                $image->orientate(); // throws without the exif extension
+            }
+            $image->fit(1200, 630)->save($temporary, 75, 'jpg');
+            rename($temporary, $disk->path($preview));
+
+            return $preview;
+        } catch (\Throwable $exception) {
+            @unlink($temporary);
+
+            return null;
+        }
+    }
+
     private function joinPath(string $directory, string $fileName): string
     {
         return $directory === '' ? $fileName : $directory . '/' . $fileName;

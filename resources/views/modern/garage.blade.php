@@ -1,7 +1,8 @@
 @extends('layouts.modern-app')
 
 @section('title', ($garage->garage_title) . ' | Kingsbridge Motors')
-@section('description', 'Garage listing details and contact information.')
+@section('description', \Illuminate\Support\Str::limit(trim($garage->garage_location . ' · ' . preg_replace('/\s+/', ' ', strip_tags((string) $garage->garage_description)), ' ·'), 150))
+@section('share_image', share_image_url($garage->front_img ? '' . $garage->front_img : null))
 
 @section('content')
 @include('modern._nav')

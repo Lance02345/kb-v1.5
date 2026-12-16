@@ -1,7 +1,16 @@
 @extends('layouts.modern-app')
 
 @section('title', (($vehicle->carmodel?->carmake?->make ?? 'Vehicle') . ' ' . ($vehicle->carmodel?->model ?? '') . ' - Kingsbridge Motors'))
-@section('description', 'View listing details, specs, photos, and seller contact information.')
+@section('share_title', $vehicle->label() . ((float) $vehicle->price > 0 ? ' - ' . format_currency($vehicle->price) : ''))
+@section('description', implode(' · ', array_filter([
+    $listing->isExpired() ? 'No longer available' : null,
+    $listing->city?->city,
+    (float) $vehicle->mileage > 0 ? number_format((float) $vehicle->mileage) . ' km' : null,
+    $vehicle->fuel_type,
+    $vehicle->transmission,
+    $vehicle->condition,
+])) ?: 'See photos, specs and seller details on Kingsbridge Motors.')
+@section('share_image', share_image_url($vehicle->front_img ? 'photos/' . $vehicle->front_img : null))
 
 @section('content')
 @include('modern._nav')

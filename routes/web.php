@@ -31,6 +31,7 @@ use App\Http\Controllers\MpesaSTKPUSHController;
 use App\Http\Controllers\TumaPaymentController;
 use App\Http\Controllers\TumaWebhookController;
 use App\Http\Controllers\EmailActionController;
+use App\Http\Controllers\SharePreviewController;
 use App\Models\Carevent;
 use Illuminate\Support\Facades\Auth;
 
@@ -262,5 +263,9 @@ Route::middleware(['signed:relative', 'throttle:30,1'])->group(function () {
     Route::get('/email/unsubscribe/{user}', [EmailActionController::class, 'unsubscribe'])->name('email.unsubscribe');
     Route::post('/email/unsubscribe/{user}', [EmailActionController::class, 'confirmUnsubscribe']);
 });
+
+Route::get('/share-preview/{directory}/{file}', SharePreviewController::class)
+    ->where(['directory' => 'photos|garages', 'file' => '[^/]+'])
+    ->name('share.preview');
 
 Route::post('/webhook/tuma', TumaWebhookController::class);

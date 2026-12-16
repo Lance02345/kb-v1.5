@@ -1,7 +1,11 @@
 @extends('layouts.modern-app')
 
 @section('title', ($carevent->event_title ?? 'Event') . ' | Kingsbridge Motors')
-@section('description', 'Event details, organizer info, ticket pricing, and schedule.')
+@section('description', implode(' · ', array_filter([
+    $carevent->event_date ? \Illuminate\Support\Carbon::parse($carevent->event_date)->format('d M Y') : null,
+    $carevent->event_location,
+])) ?: 'Car event on Kingsbridge Motors.')
+@section('share_image', share_image_url($carevent->event_image ? 'photos/' . $carevent->event_image : null))
 
 @section('content')
 @include('modern._nav')
