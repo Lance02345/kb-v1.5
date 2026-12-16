@@ -6,7 +6,7 @@
 @section('content')
 @include('modern._nav')
 
-<section class="relative h-[420px] overflow-hidden sm:h-[500px]">
+<section data-keep-dark class="relative h-[420px] overflow-hidden sm:h-[500px]">
     <img
         src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1920&h=900&fit=crop"
         alt="Luxury cars on a city road"
@@ -79,7 +79,7 @@
                         <a href="{{ $vehicleRoute }}" class="block relative">
                             <img src="{{ $vehicle->front_img ? asset('storage/photos/' . $vehicle->front_img) : asset('images/land1.jpg') }}" alt="{{ $vehicle->title ?? 'Vehicle photo' }}" loading="lazy" class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105">
                             @if($vehicle->listing?->isFeatured())
-                                <span class="absolute left-3 top-3 rounded-full border border-amber-300/40 bg-amber-300/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-200">{{ $vehicle->listing->badge() }}</span>
+                                <span data-keep-dark class="absolute left-3 top-3 rounded-full border border-amber-300/40 bg-amber-300/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-200">{{ $vehicle->listing->badge() }}</span>
                             @endif
                         </a>
                         <div class="space-y-2 p-4">

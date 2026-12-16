@@ -29,7 +29,7 @@
 
     <div class="relative overflow-hidden">
         <img src="{{ $image }}" alt="{{ $make }} {{ $model }}" loading="lazy" class="h-60 w-full object-cover transition duration-500 group-hover:scale-105">
-        <span class="absolute left-3 top-3 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide {{ $badge === 'Live' ? 'border-emerald-300/30 bg-emerald-300/15 text-emerald-200' : 'border-amber-300 bg-amber-300 text-slate-900' }}">
+        <span data-keep-dark class="absolute left-3 top-3 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide {{ $badge === 'Live' ? 'border-emerald-300/30 bg-emerald-300/15 text-emerald-200' : 'border-amber-300 bg-amber-300 text-slate-900' }}">
             {{ $badge }}
         </span>
         <div class="absolute inset-0 pointer-events-none">

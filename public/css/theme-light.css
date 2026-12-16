@@ -1,0 +1,133 @@
+/*
+ * Light theme. Only applies when <html> has the "light" class, so the dark theme is never affected.
+ *
+ * Pages are written with dark Tailwind classes. This file gives those classes light colours.
+ * Put data-keep-dark on anything that sits on a photo: inside it the dark colours stay.
+ */
+html.light {
+    color-scheme: light;
+    --page: #f4f6f9;
+    --bar: rgb(255 255 255 / .92);
+    --card: #fff;
+    --inset: #f8fafc;
+    --chip: #e9edf3;
+    --overlay: rgb(255 255 255 / .96);
+    --title: #0f172a;
+    --text: #1e293b;
+    --soft: #475569;
+    --muted: #5b6b82;
+    --line: #dde3ec;
+    --line-strong: #c3ccd9;
+    --line-hover: #64748b;
+    --gold: #92400e;
+    --gold-hover: #b45309;
+    --gold-line: rgb(217 119 6 / .45);
+    --gold-fill: #fef3c7;
+    --red: #be123c;
+    --red-fill: #fff1f2;
+    --green: #047857;
+    --green-line: rgb(5 150 105 / .4);
+    --green-fill: #ecfdf5;
+    --blue: #0e7490;
+    --blue-fill: #ecfeff;
+}
+html.light [data-keep-dark] {
+    color-scheme: dark;
+    --page: #0b1020;
+    --card: rgb(15 23 42 / .75);
+    --inset: rgb(2 6 23 / .6);
+    --chip: #1e293b;
+    --overlay: rgb(2 6 23 / .95);
+    --title: #fff;
+    --text: #e2e8f0;
+    --soft: #cbd5e1;
+    --muted: #94a3b8;
+    --line: #1e293b;
+    --line-strong: #475569;
+    --line-hover: #cbd5e1;
+    --gold: #fde68a;
+    --gold-hover: #fef3c7;
+    --gold-line: rgb(252 211 77 / .4);
+    --gold-fill: rgb(2 6 23 / .6);
+    --red: #fda4af;
+    --red-fill: rgb(2 6 23 / .6);
+    --green: #a7f3d0;
+    --green-line: rgb(110 231 183 / .4);
+    --green-fill: rgb(2 6 23 / .6);
+}
+
+/* Backgrounds */
+html.light body,
+html.light :is([class~="bg-[#0b1020]"], [class~="bg-[#060a16]"]) { background-color: var(--page); }
+html.light [class~="bg-[#050812]/90"] { background-color: var(--bar); }
+html.light :is([class~="bg-slate-900"], [class~="bg-slate-900/60"], [class~="bg-slate-900/70"], [class~="bg-slate-900/80"], [class~="bg-slate-900/90"]) { background-color: var(--card); }
+html.light :is([class~="bg-slate-950"], [class~="bg-slate-950/30"], [class~="bg-slate-950/40"], [class~="bg-slate-950/50"], [class~="bg-slate-950/60"], [class~="bg-slate-950/70"], [class~="bg-slate-950/80"]) { background-color: var(--inset); }
+html.light [class~="bg-slate-950/95"] { background-color: var(--overlay); }
+html.light :is([class~="bg-slate-800"], [class~="hover:bg-slate-800"]:hover) { background-color: var(--chip); }
+html.light :is([class~="from-slate-900"], [class~="to-slate-800"]) { background-image: none; background-color: var(--card); }
+
+/* Text */
+html.light body { color: var(--text); }
+/* !important because Bootstrap, used on the listing forms, has it too. */
+html.light [class~="text-white"] { color: var(--title) !important; }
+html.light :is([class~="text-slate-100"], [class~="text-slate-200"]) { color: var(--text); }
+html.light [class~="text-slate-300"] { color: var(--soft); }
+html.light :is([class~="text-slate-400"], [class~="text-slate-500"]) { color: var(--muted); }
+html.light :is([class~="text-amber-100"], [class~="text-amber-200"], [class~="text-amber-300"], [class~="text-amber-400"]) { color: var(--gold); }
+html.light :is([class~="text-rose-100"], [class~="text-rose-200"], [class~="text-rose-300"], [class~="text-rose-400"]) { color: var(--red); }
+html.light :is([class~="text-emerald-100"], [class~="text-emerald-200"], [class~="text-emerald-300"]) { color: var(--green); }
+html.light :is([class~="text-sky-100"], [class~="text-sky-200"], [class~="text-cyan-200"], [class~="text-cyan-300"]) { color: var(--blue); }
+html.light :is([class~="hover:text-white"]:hover, [class~="focus:text-white"]:focus) { color: var(--title); }
+html.light [class~="hover:text-amber-200"]:hover { color: var(--gold-hover); }
+html.light [class~="hover:text-emerald-100"]:hover { color: var(--green); }
+
+/* Borders */
+html.light :is([class~="border-slate-800"], [class~="border-slate-800/80"]) { border-color: var(--line); }
+html.light :is([class~="border-slate-700"], [class~="border-slate-700/70"], [class~="border-slate-600"], [class~="border-slate-500"]) { border-color: var(--line-strong); }
+html.light :is([class~="border-amber-300/20"], [class~="border-amber-300/30"], [class~="border-amber-300/40"], [class~="border-amber-300/50"], [class~="border-amber-400/30"], [class~="border-amber-400/40"]) { border-color: var(--gold-line); }
+html.light :is([class~="border-emerald-300/20"], [class~="border-emerald-300/30"], [class~="border-emerald-300/40"], [class~="border-emerald-400/30"], [class~="border-emerald-400/40"], [class~="border-emerald-500/40"]) { border-color: var(--green-line); }
+html.light :is([class~="hover:border-slate-300"], [class~="hover:border-slate-400"], [class~="hover:border-slate-500"], [class~="hover:border-slate-600"]):hover { border-color: var(--line-hover); }
+html.light :is([class~="hover:border-amber-300"], [class~="hover:border-amber-300/40"], [class~="hover:border-amber-300/60"]):hover,
+html.light :is([class~="focus:border-amber-300"], [class~="focus:border-amber-400"]):focus { border-color: #d97706; }
+html.light [class~="ring-slate-800"] { --tw-ring-color: var(--line); }
+
+/* Tinted boxes and badges. Solid, so messages stay readable on top of the page. */
+html.light :is([class~="bg-amber-300/10"], [class~="bg-amber-300/15"], [class~="bg-amber-300/20"], [class~="bg-amber-400/10"], [class~="bg-amber-500/10"], [class~="bg-amber-500/15"]) { background-color: var(--gold-fill); }
+html.light [class~="hover:bg-amber-300/20"]:hover { background-color: #fde68a; }
+html.light :is([class~="bg-rose-300/10"], [class~="bg-rose-400/10"], [class~="bg-rose-500/10"], [class~="bg-rose-500/15"]) { background-color: var(--red-fill); }
+html.light [class~="hover:bg-rose-400/20"]:hover { background-color: #ffe4e6; }
+html.light :is([class~="bg-emerald-300/10"], [class~="bg-emerald-300/15"], [class~="bg-emerald-400/10"], [class~="bg-emerald-500/10"], [class~="bg-emerald-500/15"]) { background-color: var(--green-fill); }
+html.light [class~="hover:bg-emerald-500/20"]:hover { background-color: #d1fae5; }
+html.light :is([class~="bg-sky-500/10"], [class~="bg-sky-500/15"], [class~="bg-cyan-300/10"]) { background-color: var(--blue-fill); }
+html.light input:checked + div[class~="peer-checked:bg-amber-300/10"] { background-color: var(--gold-fill); border-color: #d97706; }
+
+/* Form fields. The listing forms carry their own !important dark styles, hence !important here. */
+html.light body :is(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]), select, textarea, .form-control) {
+    background: #fff !important;
+    border-color: var(--line-strong) !important;
+    color: var(--title) !important;
+    -webkit-text-fill-color: var(--title) !important;
+}
+html.light body :is(input, select, textarea):focus { border-color: #d97706 !important; }
+html.light body :is(input, textarea)::placeholder { color: #64748b !important; -webkit-text-fill-color: #64748b; }
+html.light body :is(input, select, textarea):-webkit-autofill { box-shadow: 0 0 0 1000px #fff inset !important; }
+html.light select option { background-color: #fff; color: var(--title); }
+
+/* Post and edit forms */
+html.light body :is(.sale-form-section, fieldset.border) { background: var(--card); border-color: var(--line) !important; }
+html.light body :is(.sale-form-section, fieldset) :is(.card, .package-content) { background: var(--inset) !important; border-color: var(--line-strong) !important; color: var(--text) !important; }
+html.light body :is(h1, h2, h3, h4, h5, h6, .sale-section-title, .vehicle-sale-steps li) { color: var(--title) !important; }
+html.light body :is(.vehicle-sale-hero p, .vehicle-sale-steps, fieldset label, fieldset p) { color: var(--soft); }
+html.light .sale-form-section [style*="background:#1e293b"] { background: var(--line) !important; }
+html.light .img-upload-slot { background: var(--inset) !important; }
+html.light :is(.cke_top, .cke_bottom) { background: var(--inset) !important; border-color: var(--line-strong) !important; }
+html.light body .invalid strong { color: var(--red); }
+html.light .listing-upload-item { background: var(--inset); border-color: var(--line-strong); }
+html.light .listing-upload-item span { color: var(--soft); }
+html.light .listing-step-progress { background: var(--line); }
+html.light .listing-step-indicator.completed { color: var(--green); background: var(--green-fill); }
+html.light .listing-step-indicator.completed .listing-step-dot { color: var(--green); }
+
+/* Switch button: shows the theme you would change to. */
+.theme-icon-dark, html.light .theme-icon-light { display: none; }
+html.light .theme-icon-dark { display: block; }

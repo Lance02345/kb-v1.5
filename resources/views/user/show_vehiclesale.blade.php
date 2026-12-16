@@ -131,7 +131,7 @@
     </section>
 </main>
 
-<div id="photo-lightbox" class="fixed inset-0 z-[90] hidden bg-slate-950/95 p-3 sm:p-6" aria-hidden="true">
+<div id="photo-lightbox" data-keep-dark class="fixed inset-0 z-[90] hidden bg-slate-950/95 p-3 sm:p-6" aria-hidden="true">
     <div class="relative mx-auto flex h-full w-full max-w-7xl items-center justify-center">
         <button type="button" id="lightbox-close" class="absolute right-0 top-0 rounded-lg border border-slate-600 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-100 hover:border-slate-300">Close</button>
         <button type="button" id="lightbox-prev" class="absolute left-1 top-1/2 -translate-y-1/2 rounded-lg border border-slate-600 bg-slate-900/70 px-3 py-2 text-slate-100 hover:border-slate-300" aria-label="Previous photo">&larr;</button>

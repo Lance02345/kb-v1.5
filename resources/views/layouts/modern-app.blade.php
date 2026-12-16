@@ -168,6 +168,7 @@
         }
     </style>
 
+    @include('partials.theme-script')
     @livewireStyles
 </head>
 <body class="min-h-screen bg-[#0b1020] text-slate-100 antialiased {{ request()->boolean('legacy_ui') ? 'kb-modern' : '' }}">
