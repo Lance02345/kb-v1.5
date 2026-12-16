@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 
@@ -33,7 +35,7 @@ class AlluserController extends Controller
     public function create(Request $request)
     {
         abort_if(Gate::denies('user-create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
-        $roles = Role::all();
+        $roles = $this->assignableRoles()->get();
         return view('admin.user.create', compact('roles'));
     }
 
@@ -45,6 +47,8 @@ class AlluserController extends Controller
      */
     public function store(Request $request)
     {
+        abort_if(Gate::denies('user-create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        $roles = $this->requestedRoles($request);
 
         $validatedData = $this->validate($request, [
             'name' => 'required|max:255',
@@ -52,13 +56,10 @@ class AlluserController extends Controller
             'password' => 'required|between:8,255|confirmed',
             'password_confirmation' => 'required',
             'phone_number' => 'required',
-            'role.*' => 'required',
-            'role' => 'required',
-            
         ]);
        
         $user = User::create($validatedData);
-        $user->roles()->sync($request->input('role',[]));
+        $user->roles()->sync($roles);
 
 
       return redirect() -> route('admin.user.index')->with('success','Succesfully Added');
@@ -84,7 +85,8 @@ class AlluserController extends Controller
     public function edit(User $user)
     {
         abort_if(Gate::denies('user-edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
-        $roles = Role::all()->pluck('title', 'id');
+        abort_if($user->is_superadmin && !auth()->user()->is_superadmin, Response::HTTP_FORBIDDEN, 'Only a superadmin can edit a superadmin.');
+        $roles = $this->assignableRoles()->pluck('title', 'id');
         $user->load('roles');
         return view('admin.user.edit', compact('roles', 'user'));;
 
@@ -99,17 +101,42 @@ class AlluserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        $validatedData = $this->validate($request, [
-            'name' => 'required|max:255',
-            'role.*' => 'required',
-            'role' => 'required',
-        ]);
+        abort_if(Gate::denies('user-edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        abort_if($user->is_superadmin && !auth()->user()->is_superadmin, Response::HTTP_FORBIDDEN, 'Only a superadmin can edit a superadmin.');
+        $roles = $this->requestedRoles($request);
+        $validatedData = $this->validate($request, ['name' => 'required|max:255']);
+
+        // Otherwise the last superadmin could lock everyone out.
+        if ($user->is_superadmin && $user->is(auth()->user()) && !in_array(Role::SUPERADMIN, $roles, true)) {
+            throw ValidationException::withMessages(['role' => 'You cannot remove your own superadmin role.']);
+        }
        
    
         $user->update($validatedData);
-        $user->roles()->sync($request->input('role',[]));
+        $user->roles()->sync($roles);
     
       return redirect() -> route('admin.user.index')->with('success','Updated Successfully');
+    }
+
+    private function assignableRoles()
+    {
+        return Role::query()->when(!auth()->user()->is_superadmin, fn ($query) => $query->where('id', '!=', Role::SUPERADMIN));
+    }
+
+    /**
+     * The create form sends one role and the edit form sends a list.
+     *
+     * @return int[]
+     */
+    private function requestedRoles(Request $request): array
+    {
+        $request->merge(['role' => array_values((array) $request->input('role'))]);
+        $request->validate([
+            'role' => 'required|array',
+            'role.*' => ['required', 'integer', Rule::in($this->assignableRoles()->pluck('id'))],
+        ], ['role.*.in' => 'You cannot give this role.']);
+
+        return array_map('intval', $request->input('role'));
     }
 
     /** The form says which state it wants, so an old tab can't undo someone else's change. */

@@ -12,7 +12,9 @@
                   <h4 class="mb-1 text-white">Permissions</h4>
                   <small class="text-muted">Control granular actions that roles can perform.</small>
               </div>
+              @if(auth()->user()->is_superadmin)
               <a href="{{route('admin.permission.create')}}" class="btn btn-primary">Create Permission</a>
+              @endif
            </div>
      
        
@@ -54,6 +56,7 @@
                                         @endif
                                            </td>
                                        <td class="text-nowrap">
+                                           @if(auth()->user()->is_superadmin)
                                            <div class="d-inline-flex align-items-center" style="gap: 10px;">
                                                <a href="{{ route('admin.permission.edit',$permission->id)}}" title="Edit Permission"><i class="fa fa-pencil color-muted"></i></a>
                                                <a href="javascript:void(0)" onclick="$(this).parent().find('form').submit()" class="btn btn-link p-0" title="Delete Permission"><i class="fa fa-close color-danger"></i></a>
@@ -62,6 +65,9 @@
                                              @method('DELETE')
                                              <input type="hidden" name="_token" value="{{ csrf_token() }}">
                                            </form>
+                                           @else
+                                           <span class="text-muted">Superadmin only</span>
+                                           @endif
                                        </td>
                                    </tr>
                                    @endforeach

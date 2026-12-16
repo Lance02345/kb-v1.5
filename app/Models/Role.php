@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Role extends Model
 {
+    public const SUPERADMIN = 1;
+
     protected $fillable = [
         'title'
     ];

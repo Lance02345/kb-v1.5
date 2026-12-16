@@ -39,10 +39,8 @@
                                 <option value="{{ $id }}" {{ (in_array($id, old('roles', [])) || $user->roles->contains($id)) ? 'selected' : '' }}>{{ $roles }}</option>
                             @endforeach
                         </select>
-                        @if($errors->has('role'))
-                            <div class="invalid-feedback">
-                                {{ $errors->first('roles') }}
-                            </div>
+                        @if($errors->has('role') || $errors->has('role.*'))
+                            <div class="text-danger">{{ $errors->first('role') ?: $errors->first('role.*') }}</div>
                         @endif
                         <span class="help-block">{{ trans('cruds.user.fields.roles_helper') }}</span>
                     </div>

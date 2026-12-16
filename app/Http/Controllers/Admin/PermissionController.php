@@ -8,6 +8,12 @@ use Illuminate\Http\Request;
 
 class PermissionController extends Controller
 {
+    /** Whoever can change these can give themselves any access. */
+    public function __construct()
+    {
+        $this->middleware('superadmin')->except('index');
+    }
+
     /**
      * Display a listing of the resource.
      *

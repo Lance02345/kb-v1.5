@@ -69,6 +69,9 @@
                             <option  value="{{$role->id}}">{{$role->title}}</option>
                             @endforeach
                         </select>
+                        @if($errors->has('role') || $errors->has('role.*'))
+                            <div class="text-danger">{{ $errors->first('role') ?: $errors->first('role.*') }}</div>
+                        @endif
                     </div>
 
                 
