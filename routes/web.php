@@ -136,7 +136,7 @@ Route::get('/login/google/callback', [App\Http\Controllers\Auth\LoginController:
 
 Auth::routes();
 
-Route::group(['middleware' => ['auth:web', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:web', 'admin', 'submit.once'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
     Route::get ('/dashboard',  [AdminController::class, 'dashboard'])->name('dashboard');
     Route::resource('category', CategoryController::class);
     Route::resource('package', PackageController::class);
@@ -159,7 +159,7 @@ Route::group(['middleware' => ['auth:web', 'admin'], 'prefix' => 'admin', 'as' =
 
 });
 
-Route::group(['middleware' => ['auth:web'], 'prefix' => 'user', 'as' => 'user.'], function () {
+Route::group(['middleware' => ['auth:web', 'submit.once'], 'prefix' => 'user', 'as' => 'user.'], function () {
     Route::get('saved-searches', [SavedSearchController::class, 'index'])->name('saved_searches.index');
     Route::post('saved-searches', [SavedSearchController::class, 'store'])->name('saved_searches.store');
     Route::delete('saved-searches/{savedSearch}', [SavedSearchController::class, 'destroy'])->name('saved_searches.destroy');

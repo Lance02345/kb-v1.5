@@ -298,6 +298,7 @@
   })();
 </script>
 @include('partials.geolocation-script')
+@include('partials.submit-once-script')
 @stack('scripts')
 </body>
 </html>

@@ -198,6 +198,7 @@
 
     @include('partials.geolocation-script')
     @livewireScripts
-    @stack('scripts')
+    @include('partials.submit-once-script')
+@stack('scripts')
 </body>
 </html>

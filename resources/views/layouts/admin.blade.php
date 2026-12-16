@@ -162,6 +162,7 @@
 </script>
 
 @livewireScripts
+@include('partials.submit-once-script')
 @stack('scripts')
 </body>
 </html>
