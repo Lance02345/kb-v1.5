@@ -15,7 +15,7 @@
             <span><span class="text-amber-300">KINGS</span>BRIDGE</span>
         </a>
 
-        <nav class="hidden items-center gap-6 text-sm md:flex" aria-label="Main menu">
+        <nav class="hidden items-center gap-6 text-sm min-[1100px]:flex" aria-label="Main menu">
             @foreach($menu as [$label, $route, $active])
                 <a href="{{ route($route) }}" class="{{ $active ? 'text-white' : 'text-slate-300 hover:text-white' }}">{{ $label }}</a>
             @endforeach
@@ -57,7 +57,7 @@
             @endguest
 
             {{-- The panel hangs from the header, which is the nearest positioned parent. --}}
-            <details class="md:hidden" data-menu>
+            <details class="min-[1100px]:hidden" data-menu>
                 <summary class="flex h-8 w-8 shrink-0 cursor-pointer list-none items-center justify-center rounded-lg border border-slate-700 text-slate-200 hover:border-slate-500 [&::-webkit-details-marker]:hidden" aria-label="Menu">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
                 </summary>
